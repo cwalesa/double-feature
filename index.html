@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Double Feature</title>
+<meta name="description" content="Two people swipe on movies and shows. When you both say yes, it goes in your library.">
+<meta name="theme-color" content="#3d0915">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Double Feature">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&family=Shrikhand&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#4b0c1b;--deep:#33060f;--lift:#661427;--ink:#fff4e8;--soft:#eac3bd;--pop:#ffd460;--popink:#3a1500;
+ --logo:Shrikhand,"Cooper Black",Georgia,serif}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent;
+ background:var(--bg) repeating-linear-gradient(90deg,#33060f 0,#5d1022 26px,#6d162b 38px,#4b0c1b 56px,#33060f 72px)}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;touch-action:manipulation}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--pop);outline-offset:2px}
+[hidden]{display:none!important}
+svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;display:block}
+h1,h2,h3,p{margin:0}
+a{color:var(--pop)}
+
+#app{height:100dvh;max-width:520px;margin:auto;display:flex;flex-direction:column;background:var(--bg);
+ padding:env(safe-area-inset-top) 0 0}
+header{display:flex;align-items:center;gap:4px;padding:8px 8px 4px 18px}
+header h1{font:400 25px/1.1 var(--logo);flex:1;white-space:nowrap}
+.ib{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;position:relative}
+.ib.on::after{content:"";position:absolute;top:8px;right:8px;width:9px;height:9px;border-radius:50%;background:var(--pop)}
+main{flex:1;min-height:0;display:flex;flex-direction:column}
+nav{display:flex;background:var(--deep);padding:4px 12px calc(4px + env(safe-area-inset-bottom))}
+nav button{flex:1;min-height:52px;display:flex;align-items:center;justify-content:center;gap:9px;font-weight:600;color:var(--soft)}
+nav button[aria-selected=true]{color:var(--pop)}
+.badge{background:var(--pop);color:var(--popink);font-size:13px;font-weight:800;min-width:22px;padding:0 6px;border-radius:11px;line-height:22px;text-align:center}
+
+/* deck */
+#deck{flex:1;min-height:0;position:relative;margin:6px 14px 0}
+.card{position:absolute;inset:0;border-radius:18px;overflow:hidden;background:var(--deep);touch-action:none;user-select:none;-webkit-user-select:none;
+ cursor:grab;will-change:transform;box-shadow:0 8px 24px #20030980}
+.card.under{transform:scale(.96) translateY(6px);filter:brightness(.6);transition:transform .22s,filter .22s}
+.card.fly{transition:transform .3s ease-in,opacity .3s ease-in;pointer-events:none}
+.card.back{transition:transform .28s cubic-bezier(.2,1.3,.4,1)}
+.art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.plain{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:10% 9% 42%;font:400 clamp(34px,11vw,56px)/1.05 var(--logo);overflow-wrap:break-word}
+.info{position:absolute;inset:auto 0 0;padding:90px 20px 20px;background:linear-gradient(#1a020700,#1a0207d9 45%,#1a0207f5);pointer-events:none}
+.info h2{font-size:28px;line-height:1.1;font-weight:800;text-wrap:balance}
+.meta{font-weight:600;margin-top:6px}
+.info .ov{margin-top:6px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:15px}
+.stamp{position:absolute;top:28px;padding:4px 16px;border:4px solid;border-radius:10px;font:400 32px/1.2 var(--logo);opacity:0;background:#1a0207a6;pointer-events:none}
+.stamp.y{left:22px;color:var(--pop);transform:rotate(-12deg)}
+.stamp.n{right:22px;color:#fff;transform:rotate(12deg)}
+.empty{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px;padding:24px;border-radius:18px;background:var(--deep)}
+.empty h2{font:400 28px/1.1 var(--logo)}
+.acts{display:flex;justify-content:center;align-items:flex-start;gap:16px;padding:12px 12px 8px}
+.acts button{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:13px;font-weight:600;width:68px}
+.acts i{display:grid;place-items:center;border-radius:50%;width:48px;height:48px;margin:6px 0;background:var(--lift)}
+.acts .big i{width:60px;height:60px;margin:0;background:#fff;color:#4b0c1b}
+.acts .yes i{background:var(--pop);color:var(--popink)}
+.acts .big svg{width:30px;height:30px;stroke-width:3}
+.acts button:disabled{opacity:.4}
+.acts button:active i{transform:scale(.93)}
+
+/* library */
+#lib{flex:1;overflow-y:auto;padding:4px 16px 24px}
+.seg{display:flex;background:var(--deep);border-radius:12px;padding:4px}
+.seg button{flex:1;min-height:44px;border-radius:9px;font-weight:600;padding:0 6px}
+.seg button[aria-pressed=true]{background:var(--pop);color:var(--popink)}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 10px;margin-top:16px;align-items:start}
+.tile{text-align:left;padding:0;display:block}
+.ph{display:block;position:relative;aspect-ratio:2/3;border-radius:10px;overflow:hidden;background:var(--deep)}
+.ph .plain{padding:6px;font-size:15px}#match .plain{font-size:34px}
+.tile b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:14px;line-height:1.25;margin-top:6px}
+.tile small{font-size:13px;color:var(--soft)}
+.none{padding:48px 20px;text-align:center;color:var(--soft)}
+
+.btn{min-height:48px;padding:10px 20px;border-radius:12px;background:var(--lift);font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;color:var(--ink)}
+.btn.p{background:var(--pop);color:var(--popink);font-weight:800}
+.btn.w{width:100%}
+.stack{display:grid;gap:10px}
+
+/* sheets */
+dialog{border:0;padding:0;color:var(--ink);background:var(--bg);width:100%;max-width:520px;max-height:92dvh;margin:auto auto 0;border-radius:20px 20px 0 0;overflow-y:auto;overscroll-behavior:contain}
+dialog::backdrop{background:#1a0207b8}
+dialog[open]{animation:up .22s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+.sh{padding:0 18px calc(22px + env(safe-area-inset-bottom))}
+.top{position:sticky;top:0;z-index:2;background:var(--bg);display:flex;align-items:center;justify-content:space-between;padding:10px 0 6px}
+.top h2{font:400 24px/1.15 var(--logo)}
+.sh h3{font-size:16px;font-weight:800;margin:20px 0 8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{min-height:44px;padding:0 15px;border-radius:22px;background:var(--deep);font-weight:600;font-size:15px;display:flex;align-items:center;gap:8px}
+.chips button[aria-pressed=true]{background:var(--pop);color:var(--popink)}
+.chips img{width:26px;height:26px;border-radius:6px;margin-left:-6px}
+.note{color:var(--soft);font-size:14px}
+label{display:block;font-weight:600;margin-bottom:12px}
+input{display:block;width:100%;min-height:48px;margin-top:5px;border:2px solid #a24a5b;border-radius:12px;background:var(--deep);padding:0 14px;font-size:16px;font-weight:400}
+input::placeholder{color:#c48f8f}
+.err{background:#fff;color:#8c0f1f;font-weight:600;border-radius:12px;padding:12px 14px;margin:0 0 12px}
+.row{display:flex;gap:12px;align-items:center;padding:9px 0;border-top:1px solid #6d2434}
+.row .ph{width:52px;flex:none;border-radius:6px}.row .ph .plain{font-size:9px;padding:3px}
+.row div{flex:1}.row .btn{min-height:44px;padding:6px 14px}
+.dt{display:flex;gap:16px;margin-top:4px}.dt .ph{width:122px;flex:none;align-self:flex-start}
+.dt h2{font-size:24px;font-weight:800;line-height:1.12}
+
+/* setup */
+#setup{height:100dvh;overflow-y:auto}
+#setup>div{max-width:560px;margin:auto;background:var(--bg);min-height:100%;padding:calc(28px + env(safe-area-inset-top)) 20px 48px}
+#setup h1{font:400 clamp(44px,13vw,64px)/.98 var(--logo)}
+#setup .lead{margin:14px 0 18px;font-size:18px}
+#setup h2{font:400 26px/1.1 var(--logo);margin:36px 0 12px}
+#setup h3{font-size:18px;font-weight:800;margin:24px 0 6px}
+#setup ol{padding-left:22px;margin:0 0 12px}#setup li{margin-bottom:6px}
+pre{white-space:pre-wrap;background:var(--deep);border-radius:12px;padding:12px 14px;font-size:13px;line-height:1.45;margin:8px 0}
+
+/* match */
+#match{max-width:none;width:100%;height:100dvh;max-height:none;margin:0;border-radius:0;
+ background:repeating-linear-gradient(90deg,#33060f 0,#5d1022 26px,#6d162b 38px,#4b0c1b 56px,#33060f 72px)}
+#match>div{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px 24px calc(24px + env(safe-area-inset-bottom));text-align:center}
+#match h2{font:400 clamp(46px,15vw,72px)/1 var(--logo);color:var(--pop)}
+#match .ph{width:min(52vw,34dvh,230px);box-shadow:0 0 0 6px var(--ink),0 14px 40px #1a0207;transform:rotate(-3deg);animation:pop .5s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{from{transform:scale(.4) rotate(12deg)}}
+#match .stack{width:100%;max-width:340px}
+
+#toast{position:fixed;left:50%;top:calc(64px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--ink);color:#33060f;font-weight:600;padding:12px 18px;border-radius:12px;max-width:min(90vw,460px);width:max-content;z-index:9;text-align:left}
+#off{background:var(--ink);color:#33060f;font-size:14px;font-weight:600;text-align:center;padding:6px 14px}
+@media(max-height:620px){.info .ov{-webkit-line-clamp:2}.acts{padding:6px 12px 2px}}
+@media(prefers-reduced-motion:reduce){*,::before{animation:none!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+
+<section id="setup" hidden><div>
+  <h1>Double Feature</h1>
+  <p class="lead">You both swipe on movies and shows. When you both say yes, it lands in your library.</p>
+  <button class="btn p w" id="demoBtn">Try the demo</button>
+
+  <h2>Set it up</h2>
+  <p>One of you does this once. The other person just opens a link.</p>
+  <form id="setupForm" novalidate>
+    <h3>Who is swiping</h3>
+    <label>Your name<input id="nmA" autocomplete="off" maxlength="24"></label>
+    <label>Their name<input id="nmB" autocomplete="off" maxlength="24"></label>
+
+    <h3>Movie list key (free)</h3>
+    <ol>
+      <li>Make an account at <a href="https://www.themoviedb.org/signup" target="_blank" rel="noopener">themoviedb.org</a>.</li>
+      <li>Open <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">Settings, then API</a>, and request a key for personal use.</li>
+      <li>Copy the API key and paste it here.</li>
+    </ol>
+    <label>TMDB API key<input id="key" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+
+    <h3>Shared storage (free)</h3>
+    <ol>
+      <li>At <a href="https://console.firebase.google.com" target="_blank" rel="noopener">console.firebase.google.com</a>, create a new project. Use a new one so nothing else you have there is touched.</li>
+      <li>Find Realtime Database, choose Create Database, and pick locked mode.</li>
+      <li>Open the Rules tab, replace everything with the text below, and publish.</li>
+      <li>On the Data tab, copy the address that starts with https:// and paste it here.</li>
+    </ol>
+    <pre id="rules"></pre>
+    <button type="button" class="btn w" id="copyRules" style="margin-bottom:14px">Copy the rules</button>
+    <label>Database address<input id="db" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://your-project-default-rtdb.firebaseio.com"></label>
+    <p class="err" id="setupErr" role="alert" hidden></p>
+    <button class="btn p w" id="setupGo">Check it and start</button>
+  </form>
+
+  <h2>Already set up?</h2>
+  <form id="linkForm" novalidate>
+    <label>Paste your link<input id="link" type="url" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+    <p class="err" id="linkErr" role="alert" hidden>That link is missing its code. Copy the whole thing, including everything after the #.</p>
+    <button class="btn w">Open it</button>
+  </form>
+</div></section>
+
+<div id="app" hidden>
+  <p id="off" role="status" hidden></p>
+  <header>
+    <h1>Double Feature</h1>
+    <button class="ib" id="searchBtn" aria-label="Search for a title"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button>
+    <button class="ib" id="filterBtn" aria-label="Filters"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
+    <button class="ib" id="setBtn" aria-label="Invite and settings"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.6"/><path d="M2.5 20c.4-4 3-6 6.500-6s6.100 2 6.500 6M19 8v6M16 11h6"/></svg></button>
+  </header>
+  <main id="swipe">
+    <div id="deck"></div>
+    <div class="acts">
+      <button id="undo"><i><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></i>Undo</button>
+      <button id="no" class="big"><i><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></i>Pass</button>
+      <button id="yes" class="big yes"><i><svg viewBox="0 0 24 24"><path d="M12 20S3.500 14.800 3.500 8.900A4.600 4.600 0 0 1 12 6.400a4.600 4.600 0 0 1 8.500 2.500C20.500 14.800 12 20 12 20z"/></svg></i>Watch</button>
+      <button id="seen"><i><svg viewBox="0 0 24 24"><path d="M2 12s3.600-6.500 10-6.500S22 12 22 12s-3.600 6.500-10 6.500S2 12 2 12z"/><circle cx="12" cy="12" r="2.800"/></svg></i>Seen it</button>
+    </div>
+  </main>
+  <main id="library" hidden><div id="lib"></div></main>
+  <nav role="tablist">
+    <button role="tab" id="tabS" aria-selected="true"><svg viewBox="0 0 24 24"><rect x="8" y="4" width="12" height="16" rx="2"/><path d="M4.500 7v11"/></svg>Swipe</button>
+    <button role="tab" id="tabL" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M3 9V6h18v3a3 3 0 0 0 0 6v3H3v-3a3 3 0 0 0 0-6z"/><path d="M14 7v2M14 11v2M14 15v2"/></svg>Library<span class="badge" id="badge" hidden></span></button>
+  </nav>
+</div>
+
+<dialog id="sheet"><div class="sh" id="sheetIn"></div></dialog>
+<dialog id="match"><div id="matchIn"></div></dialog>
+<button id="toast" hidden></button>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const store={get(k,d){try{return JSON.parse(localStorage.getItem('df.'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('df.'+k,JSON.stringify(v))}catch{}},del(k){try{localStorage.removeItem('df.'+k)}catch{}}};
+const RULES=`{
+  "rules": {
+    "rooms": {
+      "$room": {
+        ".read": "$room.length >= 20",
+        ".write": "$room.length >= 20"
+      }
+    }
+  }
+}`;
+$('rules').textContent=RULES;
+
+/* ---------- lists ---------- */
+// [label, movie genre ids, tv genre ids] from TMDB
+const GENRES=[['Action','28|12','10759'],['Comedy','35','35'],['Drama','18','18'],['Thriller','53',''],['Horror','27',''],['Sci-fi and fantasy','878|14','10765'],['Romance','10749',''],['Crime','80','80'],['Mystery','9648','9648'],['Documentary','99','99'],['Animation','16','16'],['Family','10751','10751|10762'],['History and war','36|10752','10768'],['Western','37','37'],['Music','10402',''],['Reality','','10764']];
+const GN={28:'Action',12:'Adventure',16:'Animation',35:'Comedy',80:'Crime',99:'Documentary',18:'Drama',10751:'Family',14:'Fantasy',36:'History',27:'Horror',10402:'Music',9648:'Mystery',10749:'Romance',878:'Sci-fi',53:'Thriller',10752:'War',37:'Western',10770:'TV movie',10759:'Action',10762:'Kids',10764:'Reality',10765:'Sci-fi and fantasy',10768:'War and politics',10766:'Soap',10767:'Talk',10763:'News'};
+const ERAS=[['Any time'],['2020s',2020,2029],['2010s',2010,2019],['2000s',2000,2009],['1990s',1990,1999],['1980s',1980,1989],['Before 1980',1900,1979]];
+const SORTS=[['pop','Most popular'],['top','Highest rated'],['new','Newest']];
+const SAMPLE=[
+['m','Jaws',1975,'27|53|12','A police chief, a scientist and a fisherman go after the shark terrorizing a summer beach town.'],
+['t','Severance',2022,'18|9648|10765','Office workers have their work memories surgically split from their personal lives.'],
+['m','Knives Out',2019,'35|80|9648','A famous mystery writer dies after his birthday party, and everyone in his family is a suspect.'],
+['m','Back to the Future',1985,'12|35|878','A teenager is sent back to 1955 and has to make sure his parents still fall in love.'],
+['t','Ted Lasso',2020,'35|18','An American football coach is hired to run an English soccer club, a sport he knows nothing about.'],
+['m','Caddyshack',1980,'35','Members, caddies and one gopher battle for control of an exclusive golf club.'],
+['t','Breaking Bad',2008,'18|80','A chemistry teacher turns to making drugs after a cancer diagnosis.'],
+['m',"Ocean's Eleven",2001,'53|80','Eleven specialists plan to rob three Las Vegas casinos in one night.'],
+['t','Stranger Things',2016,'18|10765|9648','A boy vanishes in small-town Indiana, and his friends find a girl with strange powers.'],
+['m','The Princess Bride',1987,'12|10751|14|10749','A farm boy turned pirate sets out to rescue his true love from a prince.'],
+['t','The Office',2005,'35','A film crew follows the staff of a paper company in Scranton, Pennsylvania.'],
+['m','The Martian',2015,'18|12|878','An astronaut left behind on Mars has to survive until a rescue can reach him.'],
+['t','Band of Brothers',2001,'18|10768','One American paratrooper company, from training through the end of World War II in Europe.'],
+['m','Groundhog Day',1993,'10749|14|35','A weatherman wakes up to the same day over and over in a small Pennsylvania town.'],
+['t','Parks and Recreation',2009,'35','A relentless local official tries to improve a small Indiana town.'],
+['m','Casablanca',1942,'18|10749','A nightclub owner in wartime Morocco has to choose between an old love and a larger cause.'],
+['t','Fleabag',2016,'35|18','A sharp-tongued woman in London tries to cope with grief, family and dating.'],
+['m','Mad Max: Fury Road',2015,'28|12|878','A drifter and a rebel driver flee a warlord across the desert in an armored truck.']
+].map(([m,t,y,g,o],i)=>({k:m+'demo'+i,m,t,y,g,o,v:0,p:''}));
+
+/* ---------- state ---------- */
+let cfg=null,me='a',ot='b',demo=false,room={},pend={},deck=[],hist=[],gen=0,loading=false,loadErr='',pages={},turn=0,tab='s',shelfTab='',es=null,ready=false,ack=null,flushing=false;
+let F=Object.assign({type:'both',g:[],era:0,sort:'pop',en:false},store.get('filters',{}));
+const names=()=>({a:room.names?.a||cfg?.n?.[0]||'You',b:room.names?.b||cfg?.n?.[1]||'Them'});
+const vote=(w,k)=>room.votes?.[w]?.[k];
+const today=()=>{const d=new Date(Date.now()-5*36e5);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const shelf=k=>{const s=room.shelf?.[k]||'';return s.startsWith('tonight|')?(s.slice(8)===today()?'tonight':'later'):s||'later'};
+const matches=()=>Object.keys(room.votes?.a||{}).filter(k=>vote('a',k)>0&&vote('b',k)>0&&room.titles?.[k]&&shelf(k)!=='gone')
+  .sort((x,y)=>Math.max(vote('a',y),vote('b',y))-Math.max(vote('a',x),vote('b',x)));
+
+/* ---------- link code: everything a phone needs travels after the # ---------- */
+const enc=o=>btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+function dec(s){try{const m=/#s=([\w-]+)/.exec(s);if(!m)return null;
+  const o=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))));
+  return o&&typeof o.k==='string'&&cleanDb(o.d)&&/^[a-z0-9]{20,}$/.test(o.r)&&(o.w==='a'||o.w==='b')?o:null}catch{return null}}
+const linkFor=w=>location.href.split('#')[0]+'#s='+enc({...cfg,w,n:[names().a,names().b]});
+function cleanDb(s){try{const u=new URL(String(s).trim());return u.protocol==='https:'&&/\.(firebaseio\.com|firebasedatabase\.app)$/.test(u.hostname)?u.origin:''}catch{return ''}}
+
+/* ---------- movie database ---------- */
+async function tmdb(path,q={},key=cfg.k){
+  const u=new URL('https://api.themoviedb.org/3'+path);
+  for(const[k,v]of Object.entries(q))if(v!==''&&v!=null)u.searchParams.set(k,v);
+  const v4=key.startsWith('eyJ');if(!v4)u.searchParams.set('api_key',key);
+  for(let n=0;;n++){
+    const r=await fetch(u,v4?{headers:{Authorization:'Bearer '+key}}:{});
+    if(r.status===429&&n<3){await new Promise(z=>setTimeout(z,1500*(n+1)));continue}
+    if(!r.ok)throw Object.assign(new Error('tmdb'),{status:r.status});
+    return r.json();
+  }
+}
+const norm=(x,m)=>({k:m+x.id,m,t:(m==='m'?x.title:x.name)||'Untitled',y:+String((m==='m'?x.release_date:x.first_air_date)||'').slice(0,4)||0,g:(x.genre_ids||[]).join('|'),o:(x.overview||'').slice(0,420),v:x.vote_count>9?Math.round(x.vote_average*10)/10:0,p:/^\/[\w.-]+$/.test(x.poster_path||'')?x.poster_path:''});
+const gset=m=>F.g.map(i=>GENRES[i][m==='m'?1:2]).filter(Boolean).join('|');
+function fits(x){
+  if(F.type==='m'&&x.m!=='m'||F.type==='t'&&x.m!=='t')return false;
+  if(F.g.length){const s=gset(x.m).split('|');if(!String(x.g).split('|').some(g=>s.includes(g)))return false}
+  const e=ERAS[F.era];return !e[1]||x.y>=e[1]&&x.y<=e[2];
+}
+const sig=m=>[m,gset(m),F.era,F.sort,F.en,room.svc||''].join('~');
+function discover(m,page){
+  const mv=m==='m',d=mv?'primary_release_date':'first_air_date',e=ERAS[F.era],now=new Date().toISOString().slice(0,10);
+  const end=e[1]&&e[2]+'-12-31'<now?e[2]+'-12-31':now;
+  return tmdb('/discover/'+(mv?'movie':'tv'),{page,language:'en-US',include_adult:'false',watch_region:'US',
+    sort_by:F.sort==='pop'?'popularity.desc':F.sort==='top'?'vote_average.desc':d+'.desc','vote_count.gte':F.sort==='top'?400:30,
+    [d+'.gte']:e[1]?e[1]+'-01-01':'',[d+'.lte']:end,with_genres:gset(m),without_genres:mv?'':'10763,10767',
+    with_original_language:F.en?'en':'',with_watch_providers:room.svc||'',with_watch_monetization_types:room.svc?'flatrate|free|ads':''});
+}
+function resetDeck(){
+  gen++;deck=[];hist=[];pages={};loading=false;loadErr='';
+  const cur=store.get('cur',{});
+  for(const m of ['m','t']){
+    if(F.type!=='both'&&F.type!==m||F.g.length&&!gset(m))continue;
+    pages[m]={next:Math.max(1,(cur[sig(m)]||1)-1),first:(cur[sig(m)]||1)>2,done:false};
+  }
+  drawDeck();more();
+}
+async function more(){
+  if(loading||demo&&deck.length)return;
+  const my=gen;loading=true;loadErr='';
+  try{
+    if(demo){deck=SAMPLE.filter(x=>vote(me,x.k)===undefined&&fits(x));for(const p of Object.values(pages))p.done=true}
+    else for(let r=0;r<15&&deck.length<12;r++){
+      const live=Object.entries(pages).filter(([,p])=>!p.done);if(!live.length)break;
+      const got=await Promise.all(live.map(async([m,p])=>{
+        const n=p.first?1:p.next,j=await discover(m,n);
+        return{m,p,n,list:(j.results||[]).map(x=>({...norm(x,m),pg:n})),last:Math.min(500,j.total_pages||0)}}));
+      if(my!==gen)return;
+      for(const x of got){if(x.p.first)x.p.first=false;else{x.p.next++;if(x.n>=x.last)x.p.done=true}}
+      const have=new Set(deck.map(x=>x.k));
+      for(let i=0;i<20;i++)for(const x of got){const c=x.list[i];if(c&&!have.has(c.k)&&vote(me,c.k)===undefined){have.add(c.k);deck.push(c)}}
+      drawDeck();
+    }
+    if(my===gen&&deck.length<3)mixIn(9);
+  }catch(e){if(my===gen)loadErr=e.status===401?'The movie database turned down the API key.':'Could not load titles. Check your connection.'}
+  finally{if(my===gen){loading=false;drawDeck()}}
+}
+// Slip in titles the other person already said yes to, so matches actually happen.
+function mixIn(n=1){
+  const have=new Set(deck.slice(0,5).map(x=>x.k));
+  const c=Object.keys(room.votes?.[ot]||{}).filter(k=>vote(ot,k)>0&&vote(me,k)===undefined&&!have.has(k)&&room.titles?.[k]).map(k=>({...room.titles[k],k})).filter(fits);
+  while(n--&&c.length){const x=c.splice(Math.floor(Math.random()*c.length),1)[0];deck=deck.filter(d=>d.k!==x.k);deck.splice(Math.min(2,deck.length),0,x)}
+}
+
+/* ---------- shared storage (Firebase Realtime Database over plain web requests) ---------- */
+const base=()=>cfg.d+'/rooms/'+cfg.r+'.json';
+function setAt(path,val){
+  const ks=path.split('/').filter(Boolean);
+  if(!ks.length){room=val||{};return}
+  let o=room;const last=ks.pop();
+  for(const k of ks)o=(o[k]&&typeof o[k]==='object')?o[k]:(o[k]={});
+  if(val===null||val===undefined)delete o[last];else o[last]=val;
+}
+function save(ch){
+  for(const[k,v]of Object.entries(ch)){setAt(k,v);if(!demo)pend[k]=v}
+  if(!demo){store.set('pend',pend);flush()}
+}
+async function flush(){
+  if(flushing||demo||!cfg)return;flushing=true;
+  try{while(Object.keys(pend).length){
+    const send={...pend},r=await fetch(base(),{method:'PATCH',body:JSON.stringify(send)});
+    if(!r.ok)throw Object.assign(new Error('db'),{status:r.status});
+    for(const k in send)if(pend[k]===send[k])delete pend[k];
+    store.set('pend',pend);
+  }offline('')}
+  catch(e){offline(e.status===401||e.status===403?'Shared storage is refusing swipes. Check the Firebase rules.':'Offline. Your swipes will sync when you reconnect.');setTimeout(flush,6000)}
+  finally{flushing=false}
+}
+function offline(t){$('off').hidden=!t;$('off').textContent=t}
+function listen(){
+  es?.close();const s=es=new EventSource(base());
+  const on=patch=>e=>{
+    let d;try{d=JSON.parse(e.data)}catch{return}if(!d)return;
+    const svc=room.svc;
+    if(patch)for(const[k,v]of Object.entries(d.data||{}))setAt(d.path+'/'+k,v);else setAt(d.path,d.data);
+    for(const[k,v]of Object.entries(pend))setAt(k,v);
+    if(!Object.keys(pend).length)offline('');
+    if(!ready){ready=true;store.set('room',room);begin()}else{if((svc||'')!==(room.svc||''))resetDeck();changed()}
+  };
+  s.addEventListener('put',on(false));s.addEventListener('patch',on(true));
+  s.addEventListener('cancel',()=>offline('Shared storage is refusing this link. Check the Firebase rules.'));
+  s.onerror=()=>{
+    if(!ready){const c=store.get('room',null);if(c){room=c;for(const[k,v]of Object.entries(pend))setAt(k,v);ready=true;begin()}else{loadErr='Could not reach shared storage. Check your connection.';drawDeck()}}
+    offline('Reconnecting…');
+    if(s.readyState===2)setTimeout(()=>{if(es===s)listen()},4000)};
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(ready&&!demo&&cfg)store.set('room',room)}else if(cfg&&!demo){if(!es||es.readyState===2)listen();flush();if(ready)changed()}});
+addEventListener('online',()=>{if(cfg&&!demo){listen();flush()}});
+
+/* ---------- start ---------- */
+function begin(){
+  const s=store.get('ack',null);ack=new Set(s||matches());if(!s)store.set('ack',[...ack]);
+  resetDeck();changed();
+  if(!store.get('hello',0)&&!demo){store.set('hello',1);hello()}
+}
+function open(c){
+  if(store.get('cfg',null)?.r!==c.r||store.get('cfg',null)?.w!==c.w)for(const k of['ack','pend','room','cur','hello'])store.del(k);
+  cfg=c;me=c.w;ot=me==='a'?'b':'a';demo=false;ready=false;room={};pend=store.get('pend',{});
+  store.set('cfg',c);history.replaceState(null,'','#s='+enc(c));
+  $('setup').hidden=true;$('app').hidden=false;setTab('s');
+  if(Object.keys(pend).length)flush();listen();drawDeck();
+}
+function startDemo(){
+  demo=true;cfg={n:['You','Sam']};me='a';ot='b';F={type:'both',g:[],era:0,sort:'pop',en:false};
+  room={votes:{a:{},b:{}},titles:{}};
+  SAMPLE.forEach((x,i)=>{room.votes.b[x.k]=[0,2,3,5,7,8,10,13,14].includes(i)?Date.now()-1e6:0;room.titles[x.k]=x});
+  ack=new Set();$('setup').hidden=true;$('app').hidden=false;setTab('s');resetDeck();changed();
+  toast('Demo: Sam has already swiped on these 18. Swipe right to find your matches.');
+}
+function changed(){
+  markFilter();
+  const m=matches(),fresh=m.filter(k=>!ack.has(k));
+  $('badge').hidden=!fresh.length;$('badge').textContent=fresh.length;
+  if(tab==='l')drawLib();
+  const t=fresh.find(k=>!told.has(k));
+  if(t){fresh.forEach(k=>told.add(k));if(tab==='s'&&!$('match').open)toast(fresh.length>1?fresh.length+' new matches in your library':'New match: '+room.titles[t].t,()=>setTab('l'))}
+  if(!deck.length&&ready&&!loading&&!loadErr){mixIn(9);if(deck.length)drawDeck()}
+}
+const told=new Set();
+
+/* ---------- drawing ---------- */
+const HUES=['#c2371f','#1f5c57','#d98a14','#7a2a5e','#2a4a80','#8f5a2b'];
+const hue=k=>HUES[[...k].reduce((a,c)=>a*31+c.charCodeAt(0)>>>0,7)%HUES.length];
+const art=(x,w)=>x.p?`<img class="art" src="https://image.tmdb.org/t/p/w${w}${esc(x.p)}" alt="" draggable="false">`:`<span class="plain" style="background:${hue(x.k)}">${esc(x.t)}</span>`;
+const kind=x=>x.m==='m'?'Movie':'Show';
+const line=x=>[x.y||'',kind(x),x.v?x.v.toFixed(1)+' out of 10':''].filter(Boolean).join(' · ');
+const gens=x=>[...new Set(String(x.g||'').split('|').map(g=>GN[g]).filter(Boolean))].slice(0,3).join(', ');
+function cardEl(x,under){
+  const d=document.createElement('div');d.className='card'+(under?' under':'');d.dataset.k=x.k;
+  d.innerHTML=art(x,500)+`<div class="info"><h2>${esc(x.t)}</h2><p class="meta">${esc(line(x))}</p><p class="meta" style="font-weight:400;margin-top:0">${esc(gens(x))}</p><p class="ov">${esc(x.o)}</p></div><span class="stamp y">Watch</span><span class="stamp n">Pass</span>`;
+  if(!under){d.tabIndex=0;d.setAttribute('role','button');d.setAttribute('aria-label',x.t+', '+line(x)+'. Open details');drag(d,x)}
+  return d;
+}
+function drawDeck(){
+  const el=$('deck'),cur=el.querySelector('.card:not(.fly):not(.under)'),un=el.querySelector('.under:not(.fly)');
+  $('undo').disabled=!hist.length;for(const i of['no','yes','seen'])$(i).disabled=!deck.length;
+  if(deck.length&&cur?.dataset.k===deck[0].k&&(un?.dataset.k||'')===(deck[1]?.k||''))return;
+  const fly=[...el.querySelectorAll('.fly')];el.replaceChildren();
+  if(deck[1])el.append(cardEl(deck[1],true));
+  if(deck[0]){el.append(cardEl(deck[0]));if(deck[2]?.p)new Image().src='https://image.tmdb.org/t/p/w500'+deck[2].p}
+  else{
+    const e=document.createElement('div');e.className='empty';
+    if(loadErr){e.innerHTML=`<h2>No connection</h2><p>${esc(loadErr)}</p><button class="btn p">Try again</button>`;e.querySelector('button').onclick=()=>{loadErr='';if(ready||demo)more();else listen();drawDeck()}}
+    else if(loading||!ready&&!demo)e.innerHTML='<p role="status">Loading titles…</p>';
+    else{e.innerHTML=`<h2>${demo?'End of the demo':'You reached the end'}</h2><p>${demo?'The full version has thousands of movies and shows, with posters.':'You have swiped on everything these filters allow.'}</p><button class="btn p">${demo?'Go to setup':'Change the filters'}</button>`;e.querySelector('button').onclick=()=>demo?location.reload():filterSheet()}
+    el.append(e);
+  }
+  el.append(...fly);
+}
+function drag(d,x){
+  let id=null,sx,sy,dx=0,dy=0,t0;
+  const [y,n]=[d.querySelector('.y'),d.querySelector('.n')];
+  d.onpointerdown=e=>{if(id!==null||e.button)return;id=e.pointerId;sx=e.clientX;sy=e.clientY;dx=dy=0;t0=e.timeStamp;d.classList.remove('back');try{d.setPointerCapture(id)}catch{}};
+  d.onpointermove=e=>{if(e.pointerId!==id)return;dx=e.clientX-sx;dy=e.clientY-sy;
+    d.style.transform=`translate(${dx}px,${dy*.35}px) rotate(${dx/22}deg)`;y.style.opacity=Math.max(0,Math.min(1,dx/90));n.style.opacity=Math.max(0,Math.min(1,-dx/90))};
+  const end=e=>{if(e.pointerId!==id)return;id=null;const fast=Math.abs(dx)/Math.max(1,e.timeStamp-t0)>.55&&Math.abs(dx)>40;
+    if(e.type==='pointerup'&&(Math.abs(dx)>95||fast))return cast(dx>0?Date.now():0);
+    d.classList.add('back');d.style.transform='';y.style.opacity=n.style.opacity=0;
+    if(e.type==='pointerup'&&Math.hypot(dx,dy)<8)detail(x)};
+  d.onpointerup=d.onpointercancel=end;
+  d.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();detail(x)}};
+}
+// v: time = yes, 0 = pass, -1 = already seen
+function cast(v){
+  const x=deck[0];if(!x)return;
+  const el=$('deck').querySelector('.card:not(.under):not(.fly)');
+  if(el){el.classList.remove('back');el.classList.add('fly');el.querySelector(v>0?'.y':'.n').style.opacity=v<0?0:1;
+    requestAnimationFrame(()=>{el.style.transform=v<0?'translateY(-120%)':`translate(${v>0?130:-130}%,40px) rotate(${v>0?22:-22}deg)`;el.style.opacity=v<0?0:1});setTimeout(()=>el.remove(),330)}
+  deck.shift();hist.push(x);if(hist.length>40)hist.shift();
+  if(x.pg&&!demo){const c=store.get('cur',{});c[sig(x.m)]=Math.max(x.pg,c[sig(x.m)]||1);store.set('cur',c)}
+  record(x,v);
+  deck=deck.filter((c,i)=>i<1||vote(me,c.k)===undefined);
+  if(++turn%3===0)mixIn();
+  drawDeck();if(deck.length<8)more();
+}
+function record(x,v){
+  const ch={['votes/'+me+'/'+x.k]:v};
+  if(v>0){const{k,pg,...t}=x;ch['titles/'+x.k]=t}
+  const both=v>0&&vote(ot,x.k)>0;if(both){told.add(x.k);if(room.shelf?.[x.k])ch['shelf/'+x.k]=null}
+  save(ch);
+  if(both){ack.add(x.k);store.set('ack',[...ack]);matchView(x)}
+  changed();return both;
+}
+function undo(){
+  const x=hist.pop();if(!x)return;
+  save({['votes/'+me+'/'+x.k]:null,['shelf/'+x.k]:null});ack.delete(x.k);told.delete(x.k);store.set('ack',[...ack]);
+  deck=[x,...deck.filter(c=>c.k!==x.k)];drawDeck();changed();
+}
+function matchView(x){
+  $('matchIn').innerHTML=`<h2>It's a match</h2><div class="ph">${art(x,342)}</div><p style="font-size:19px"><b>${esc(x.t)}</b><br>You and ${esc(names()[ot])} both want to watch this.</p>
+  <div class="stack"><button class="btn p" data-a="tonight">Watch tonight</button><button class="btn" data-a="later">Save for later</button></div>`;
+  $('matchIn').querySelectorAll('button').forEach(b=>b.onclick=()=>{move(x.k,b.dataset.a);$('match').close()});
+  $('match').showModal();
+}
+function move(k,to){save({['shelf/'+k]:to==='later'?null:to==='tonight'?'tonight|'+today():to});changed()}
+
+/* ---------- library ---------- */
+function drawLib(){
+  const all=matches(),by={tonight:[],later:[],watched:[]};all.forEach(k=>by[shelf(k)]?.push(k));
+  if(!shelfTab)shelfTab=by.tonight.length?'tonight':'later';
+  const L={tonight:'Tonight',later:'Later',watched:'Watched'},list=by[shelfTab];
+  const why={tonight:'Nothing picked for tonight. Open something in Later and choose Watch tonight.',later:`No matches waiting. When you and ${esc(names()[ot])} both swipe right, it shows up here.`,watched:'Mark something as watched and it moves here.'};
+  $('lib').innerHTML=`<div class="seg">${Object.keys(L).map(s=>`<button data-s="${s}" aria-pressed="${s===shelfTab}">${L[s]}${by[s].length?' '+by[s].length:''}</button>`).join('')}</div>`
+   +(shelfTab!=='watched'&&list.length>1?'<button class="btn w" id="pick" style="margin-top:12px">Pick one for us</button>':'')
+   +(list.length?`<div class="grid">${list.map(k=>{const x={...room.titles[k],k};return`<button class="tile" data-k="${esc(k)}"><span class="ph">${art(x,342)}</span><b>${esc(x.t)}</b><small>${esc([x.y||'',kind(x)].filter(Boolean).join(' · '))}</small></button>`}).join('')}</div>`:`<p class="none">${why[shelfTab]}</p>`);
+  $('lib').querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{shelfTab=b.dataset.s;drawLib()});
+  $('lib').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>detail({...room.titles[b.dataset.k],k:b.dataset.k},true));
+  if($('pick'))$('pick').onclick=()=>{const k=list[Math.floor(Math.random()*list.length)];detail({...room.titles[k],k},true,true)};
+}
+function setTab(t){
+  tab=t;$('swipe').hidden=t!=='s';$('library').hidden=t!=='l';$('tabS').setAttribute('aria-selected',t==='s');$('tabL').setAttribute('aria-selected',t==='l');
+  if(t==='l'){shelfTab='';matches().forEach(k=>ack.add(k));store.set('ack',[...ack]);$('badge').hidden=true;drawLib()}
+}
+
+/* ---------- sheets ---------- */
+let sheetGen=0;
+function sheet(title,html){
+  sheetGen++;$('sheetIn').innerHTML=`<div class="top"><h2>${esc(title)}</h2><button class="ib" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>${html}`;
+  $('sheetIn').querySelector('.ib').onclick=()=>$('sheet').close();
+  if(!$('sheet').open)$('sheet').showModal();$('sheet').scrollTop=0;return sheetGen;
+}
+for(const d of['sheet','match'])$(d).addEventListener('click',e=>{if(e.target===$(d))$(d).close()});
+async function detail(x,lib,picked){
+  const st=lib?shelf(x.k):'',opts=lib?[['tonight','Watch tonight'],['watched','We watched it'],['later','Save for later'],['gone','Remove from library']].filter(([s])=>s!==st):[];
+  const g=sheet(picked?'Tonight, watch this':'Details',`<div class="dt"><div class="ph">${art(x,342)}</div><div><h2>${esc(x.t)}</h2><p class="meta">${esc(line(x))}</p><p>${esc(gens(x))}</p><p id="dRun" class="note"></p></div></div>
+  <p style="margin-top:14px">${esc(x.o||'No description available.')}</p><div id="dMore">${demo?'':'<p class="note" style="margin-top:14px">Looking up where to watch…</p>'}</div>
+  <div class="stack" style="margin-top:18px">${opts.map(([s,l],i)=>`<button class="btn ${i?'':'p'}" data-m="${s}">${l}</button>`).join('')}</div>`);
+  $('sheetIn').querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const to=b.dataset.m;move(x.k,to);$('sheet').close();if(to==='tonight'){shelfTab='tonight';drawLib()}toast(to==='gone'?'Removed from your library':to==='watched'?'Moved to Watched':to==='tonight'?'Set for tonight':'Saved for later')});
+  if(demo)return;
+  try{
+    const mv=x.m==='m',d=await tmdb(`/${mv?'movie':'tv'}/${x.k.slice(1)}`,{append_to_response:'watch/providers,videos,credits',language:'en-US'});
+    if(g!==sheetGen)return;
+    $('dRun').textContent=mv?(d.runtime?Math.floor(d.runtime/60)+' hr '+d.runtime%60+' min':''):(d.number_of_seasons?d.number_of_seasons+(d.number_of_seasons>1?' seasons':' season'):'');
+    const w=d['watch/providers']?.results?.US||{},nm=a=>[...new Set((a||[]).map(p=>p.provider_name))].slice(0,6).join(', ');
+    const str=nm([...(w.flatrate||[]),...(w.free||[]),...(w.ads||[])]),rent=nm(w.rent),cast=(d.credits?.cast||[]).slice(0,5).map(c=>c.name).join(', ');
+    const v=(d.videos?.results||[]).filter(v=>v.site==='YouTube'&&/^[\w-]{6,}$/.test(v.key)),tr=v.find(v=>v.type==='Trailer'&&v.official)||v.find(v=>v.type==='Trailer')||v[0];
+    $('dMore').innerHTML=`<h3>Where to watch</h3><p>${str?'Streaming on '+esc(str):'Not on a streaming service right now'}${rent?'<br>Rent from '+esc(rent):''}</p><p class="note">Availability from JustWatch, for the US.</p>${cast?`<h3>Cast</h3><p>${esc(cast)}</p>`:''}${tr?`<a class="btn w" style="margin-top:16px" target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=${esc(tr.key)}">Watch the trailer</a>`:''}`;
+  }catch{if(g===sheetGen)$('dMore').innerHTML='<p class="note" style="margin-top:14px">Could not load where to watch.</p>'}
+}
+const chip=(on,a,l,img='')=>`<button type="button" aria-pressed="${!!on}" data-${a}>${img}${esc(l)}</button>`;
+async function filterSheet(){
+  let f=JSON.parse(JSON.stringify(F)),svc=new Set((room.svc||'').split('|').filter(Boolean)),prov=store.get('prov',null);
+  const g=sheet('Filters','<div id="fBody"></div>');
+  const draw=()=>{if(g!==sheetGen)return;
+    $('fBody').innerHTML=`<h3>Show me</h3><div class="chips">${[['both','Movies and shows'],['m','Movies'],['t','Shows']].map(([v,l])=>chip(f.type===v,`t="${v}"`,l)).join('')}</div>
+    <h3>Kind</h3><div class="chips">${GENRES.map((x,i)=>chip(f.g.includes(i),`g="${i}"`,x[0])).join('')}</div>
+    <h3>Released</h3><div class="chips">${ERAS.map((x,i)=>chip(f.era===i,`e="${i}"`,x[0])).join('')}</div>
+    ${demo?'':`<h3>Order</h3><div class="chips">${SORTS.map(([v,l])=>chip(f.sort===v,`o="${v}"`,l)).join('')}</div>
+    <h3>Language</h3><div class="chips">${chip(!f.en,'l="0"','Any language')}${chip(f.en,'l="1"','English only')}</div>
+    <h3>Your streaming services</h3><p class="note" style="margin-bottom:8px">Shared by both of you. Pick none to see everything.</p><div class="chips">${prov?prov.map(p=>chip(svc.has(String(p.i)),`p="${+p.i}"`,p.n,p.l?`<img src="https://image.tmdb.org/t/p/w92${esc(p.l)}" alt="">`:'')).join(''):'<p class="note">Loading services…</p>'}</div>`}
+    <div style="position:sticky;bottom:0;padding:16px 0 4px;background:linear-gradient(#4b0c1b00,#4b0c1b 14px)"><button class="btn p w" id="fGo">Show titles</button></div>`;
+    $('fBody').querySelectorAll('.chips button').forEach(b=>b.onclick=()=>{const d=b.dataset;
+      if(d.t)f.type=d.t;if(d.g){const i=+d.g;f.g=f.g.includes(i)?f.g.filter(z=>z!==i):[...f.g,i]}if(d.e)f.era=+d.e;if(d.o)f.sort=d.o;if(d.l)f.en=d.l==='1';if(d.p)svc.has(d.p)?svc.delete(d.p):svc.add(d.p);
+      const s=$('sheet').scrollTop;draw();$('sheet').scrollTop=s});
+    $('fGo').onclick=()=>{F=f;if(!demo){store.set('filters',F);const s=[...svc].sort((a,b)=>a-b).join('|');if(s!==(room.svc||''))save({svc:s||null})}
+      markFilter();$('sheet').close();setTab('s');resetDeck()}};
+  draw();
+  if(!demo&&!(prov&&Date.now()-store.get('provAt',0)<7*864e5))try{
+    const j=await tmdb('/watch/providers/movie',{watch_region:'US',language:'en-US'});
+    prov=(j.results||[]).filter(p=>!/channel|amazon video|google play|fandango|youtube$|microsoft|apple tv$|apple tv store/i.test(p.provider_name)||/^apple tv\+?$/i.test(p.provider_name)&&p.provider_id===350)
+      .sort((a,b)=>(a.display_priorities?.US??a.display_priority??999)-(b.display_priorities?.US??b.display_priority??999)).slice(0,24)
+      .map(p=>({i:+p.provider_id,n:p.provider_name,l:/^\/[\w.-]+$/.test(p.logo_path||'')?p.logo_path:''}));
+    store.set('prov',prov);store.set('provAt',Date.now());draw()}catch{}
+}
+const markFilter=()=>$('filterBtn').classList.toggle('on',F.type!=='both'||F.g.length>0||F.era>0||F.sort!=='pop'||F.en||!!room.svc);
+function searchSheet(){
+  const g=sheet('Find a title','<label style="margin:0 0 10px"><span class="note">Something specific in mind? Add it and it counts as your yes.</span><input id="q" type="search" enterkeyhint="search" autocomplete="off" placeholder="Movie or show"></label><div id="res"></div>');
+  let t,n=0;$('q').focus();
+  $('q').oninput=()=>{clearTimeout(t);t=setTimeout(async()=>{
+    const q=$('q')?.value.trim(),my=++n;if(!q){$('res').innerHTML='';return}
+    try{
+      const list=demo?SAMPLE.filter(x=>x.t.toLowerCase().includes(q.toLowerCase())):((await tmdb('/search/multi',{query:q,include_adult:'false',language:'en-US'})).results||[]).filter(x=>x.media_type==='movie'||x.media_type==='tv').map(x=>norm(x,x.media_type==='movie'?'m':'t')).slice(0,15);
+      if(my!==n||g!==sheetGen)return;
+      $('res').innerHTML=list.map((x,i)=>`<div class="row"><span class="ph">${art(x,92)}</span><div><b>${esc(x.t)}</b><br><span class="note">${esc(line(x))}</span></div>${vote(me,x.k)>0?'<span class="note">Added</span>':`<button class="btn" data-i="${i}">Add</button>`}</div>`).join('')||'<p class="none">Nothing found with that name.</p>';
+      $('res').querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const x=list[b.dataset.i];deck=deck.filter(c=>c.k!==x.k);hist=hist.filter(c=>c.k!==x.k);b.outerHTML='<span class="note">Added</span>';
+        if(record(x,Date.now()))$('sheet').close();drawDeck()});
+    }catch{if(my===n&&g===sheetGen)$('res').innerHTML='<p class="none">Search is not working right now. Check your connection.</p>'}},300)};
+}
+async function share(url,text){
+  if(navigator.share)try{await navigator.share({title:'Double Feature',text,url});return}catch(e){if(e.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(url);toast('Link copied')}catch{toast('Copy did not work. Press and hold the link instead.')}
+}
+function settings(){
+  if(demo){sheet('Demo','<p>Sam is made up. Set up the full version to swipe with a real person.</p><button class="btn p w" style="margin-top:16px" onclick="location.reload()">Go to setup</button>');return}
+  const N=names(),c=w=>Object.keys(room.votes?.[w]||{}).length,s=n=>n===1?'1 swipe':n+' swipes';
+  sheet('You two',`<p>${esc(N[me])}: ${s(c(me))}<br>${esc(N[ot])}: ${s(c(ot))}<br>${matches().length===1?'1 match':matches().length+' matches'}</p>
+  <h3>Send ${esc(N[ot])} the link</h3><p class="note" style="margin-bottom:10px">It opens the app as ${esc(N[ot])}, with nothing to set up. Anyone who has this link can get in, so only send it to ${esc(N[ot])}.</p><button class="btn p w" id="sh1">Send to ${esc(N[ot])}</button>
+  <h3>Use another device yourself</h3><button class="btn w" id="sh2">Get my own link</button>
+  <h3>Put it on your Home Screen</h3><p>In Safari, tap Share, then Add to Home Screen. In Chrome on Android, open the menu and tap Add to Home screen.</p>
+  <h3>Credits</h3><p class="note">This product uses the TMDB API but is not endorsed or certified by TMDB. Streaming availability is from JustWatch.</p>`);
+  $('sh1').onclick=()=>share(linkFor(ot),'Swipe on movies and shows with me');$('sh2').onclick=()=>share(linkFor(me),'My Double Feature link');
+}
+function hello(){
+  const N=names();
+  sheet('Hi '+N[me],`<p>Swipe right on anything you would watch and left on anything you would not. When you and ${esc(N[ot])} both swipe right, it goes in your library.</p><p style="margin-top:10px">Tap a card for the trailer, the cast and where it is streaming.</p>
+  <div class="stack" style="margin-top:18px">${me==='a'?`<button class="btn p" id="h1">Send ${esc(N[ot])} the link</button>`:''}<button class="btn ${me==='a'?'':'p'}" id="h2">Start swiping</button></div>`);
+  if($('h1'))$('h1').onclick=()=>share(linkFor(ot),'Swipe on movies and shows with me');$('h2').onclick=()=>$('sheet').close();
+}
+let tt;function toast(t,fn){const e=$('toast');e.textContent=t;e.hidden=false;e.onclick=()=>{e.hidden=true;fn?.()};clearTimeout(tt);tt=setTimeout(()=>e.hidden=true,4200)}
+
+/* ---------- wiring ---------- */
+$('undo').onclick=undo;$('no').onclick=()=>cast(0);$('yes').onclick=()=>cast(Date.now());$('seen').onclick=()=>cast(-1);
+$('tabS').onclick=()=>setTab('s');$('tabL').onclick=()=>setTab('l');
+$('searchBtn').onclick=searchSheet;$('filterBtn').onclick=filterSheet;$('setBtn').onclick=settings;
+addEventListener('keydown',e=>{if($('app').hidden||tab!=='s'||$('sheet').open||$('match').open||/INPUT/.test(e.target.tagName))return;
+  if(e.key==='ArrowRight')cast(Date.now());else if(e.key==='ArrowLeft')cast(0);else if(e.key==='Backspace')undo()});
+// a poster that fails to load falls back to a lettered one
+document.addEventListener('error',e=>{const i=e.target;if(!i.classList?.contains('art'))return;const box=i.closest('.card,.tile,.row,.dt,#matchIn'),t=box?.querySelector('h2:not(:has(+.ph)),b')?.textContent||'';const s=document.createElement('span');s.className='plain';s.style.background=hue(t+'x');s.textContent=t;i.replaceWith(s)},true);
+$('demoBtn').onclick=startDemo;
+$('copyRules').onclick=async()=>{try{await navigator.clipboard.writeText(RULES);$('copyRules').textContent='Copied'}catch{$('copyRules').textContent='Select the text above to copy it'}};
+$('linkForm').onsubmit=e=>{e.preventDefault();const c=dec($('link').value);$('linkErr').hidden=!!c;if(c)open(c)};
+$('setupForm').onsubmit=async e=>{
+  e.preventDefault();const a=$('nmA').value.trim(),b=$('nmB').value.trim(),k=$('key').value.trim(),d=cleanDb($('db').value);
+  const fail=t=>{$('setupErr').textContent=t;$('setupErr').hidden=false;$('setupGo').disabled=false;$('setupGo').textContent='Check it and start'};
+  if(!a||!b)return fail('Fill in both names.');
+  if(!k)return fail('Paste your TMDB API key.');
+  if(!d)return fail('The database address should look like https://your-project-default-rtdb.firebaseio.com. Copy it from the Data tab, not the browser bar.');
+  $('setupErr').hidden=true;$('setupGo').disabled=true;$('setupGo').textContent='Checking…';
+  try{await tmdb('/configuration',{},k)}catch(x){return fail(x.status===401?'TMDB did not accept that key. Copy it again from your API settings.':'Could not reach TMDB. Check your connection and try again.')}
+  const r=[...crypto.getRandomValues(new Uint8Array(15))].map(x=>x.toString(16).padStart(2,'0')).join('');
+  try{
+    const q=await fetch(d+'/rooms/'+r+'.json',{method:'PATCH',body:JSON.stringify({names:{a,b}})});
+    if(!q.ok)return fail(q.status===401||q.status===403?'The database is still locked. Paste the rules into the Rules tab and press Publish.':'No database answered at that address. Copy it again from the Data tab.');
+  }catch{return fail('Could not reach the database. Check the address and your connection.')}
+  $('setupGo').disabled=false;$('setupGo').textContent='Check it and start';open({k,d,r,w:'a',n:[a,b]});
+};
+addEventListener('hashchange',()=>{const c=dec(location.hash);if(c&&(c.r!==cfg?.r||c.w!==me))open(c)});
+const oldBegin=begin;begin=function(){oldBegin();markFilter()};
+const c0=dec(location.hash)||dec('#s='+enc(store.get('cfg',{})||{}));
+if(c0)open(c0);else $('setup').hidden=false;
+}
+</script>
+</body>
+</html>
