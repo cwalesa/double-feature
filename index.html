@@ -84,6 +84,7 @@ nav button[aria-selected=true]{color:var(--pop)}
 .ph .plain{padding:6px;font-size:15px}#match .plain{font-size:34px}
 .tile b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:14px;line-height:1.25;margin-top:6px}
 .tile small{font-size:13px;color:var(--soft)}
+.kinds{margin-top:12px}.kinds button{flex:1;justify-content:center;padding:0 8px}
 .none{padding:48px 20px;text-align:center;color:var(--soft)}
 
 .btn{min-height:48px;padding:10px 20px;border-radius:12px;background:var(--lift);font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;color:var(--ink)}
@@ -444,7 +445,7 @@ function changed(){
   $('badge').hidden=!fresh.length;$('badge').textContent=fresh.length;
   if(tab==='l')drawLib();
   const t=fresh.find(k=>!told.has(k));
-  if(t){fresh.forEach(k=>told.add(k));if(tab==='s'&&!$('match').open)toast(fresh.length>1?fresh.length+' new matches in your library':'New match: '+room.titles[t].t,()=>setTab('l'))}
+  if(t){fresh.forEach(k=>told.add(k));if(tab==='s'&&!$('match').open)toast(fresh.length>1?fresh.length+' new matches in your library':'New match: '+room.titles[t].t,()=>{libKind='all';setTab('l')})}
   if(!deck.length&&ready&&!loading&&!loadErr){mixIn(9);if(deck.length)drawDeck()}
 }
 const told=new Set();
@@ -522,20 +523,24 @@ function undo(){
 function matchView(x){
   $('matchIn').innerHTML=`<h2>It's a match</h2><div class="ph">${art(x,342)}</div><p style="font-size:19px"><b>${esc(x.t)}</b><br>You and ${esc(names()[ot])} both want to watch this. It's in your library.</p>
   <div class="stack"><button class="btn p" data-a="s">Keep swiping</button><button class="btn" data-a="l">See your library</button></div>`;
-  $('matchIn').querySelectorAll('button').forEach(b=>b.onclick=()=>{$('match').close();setTab(b.dataset.a)});
+  $('matchIn').querySelectorAll('button').forEach(b=>b.onclick=()=>{$('match').close();if(b.dataset.a==='l')libKind='all';setTab(b.dataset.a)});
   $('match').showModal();
 }
 function move(k,to){save({['shelf/'+k]:to==='later'?null:to});changed()}
 
 /* ---------- library ---------- */
+let libKind=store.get('libKind','all');
 function drawLib(){
   const all=matches(),by={later:[],watched:[]};all.forEach(k=>by[shelf(k)]?.push(k));
   if(!shelfTab)shelfTab='later';
-  const L={later:'To watch',watched:'Watched'},list=by[shelfTab];
+  const L={later:'To watch',watched:'Watched'},shelfAll=by[shelfTab],ofKind=v=>v==='all'?shelfAll:shelfAll.filter(k=>k[0]===v),list=ofKind(libKind);
+  const K=[['all','All'],['m','Movies'],['t','Shows']];
   const why={later:`Nothing here yet. When you and ${esc(names()[ot])} both swipe right, it shows up here.`,watched:'Mark something as watched and it moves here.'};
   $('lib').innerHTML=`<div class="seg">${Object.keys(L).map(s=>`<button data-s="${s}" aria-pressed="${s===shelfTab}">${L[s]}${by[s].length?' '+by[s].length:''}</button>`).join('')}</div>`
+   +(shelfAll.length?`<div class="chips kinds" role="group" aria-label="Type">${K.map(([v,l])=>`<button type="button" data-kind="${v}" aria-pressed="${v===libKind}">${l} ${ofKind(v).length}</button>`).join('')}</div>`:'')
    +(shelfTab!=='watched'&&list.length>1?'<button class="btn w" id="pick" style="margin-top:12px">Pick one for us</button>':'')
-   +(list.length?`<div class="grid">${list.map(k=>{const x={...room.titles[k],k};return`<button class="tile" data-k="${esc(k)}"><span class="ph">${art(x,342)}</span><b>${esc(x.t)}</b><small>${esc([x.y||'',kind(x)].filter(Boolean).join(' · '))}</small></button>`}).join('')}</div>`:`<p class="none">${why[shelfTab]}</p>`);
+   +(list.length?`<div class="grid">${list.map(k=>{const x={...room.titles[k],k};return`<button class="tile" data-k="${esc(k)}"><span class="ph">${art(x,342)}</span><b>${esc(x.t)}</b><small>${esc([x.y||'',kind(x)].filter(Boolean).join(' · '))}</small></button>`}).join('')}</div>`:`<p class="none">${shelfAll.length?(libKind==='m'?'No movies here yet.':'No shows here yet.'):why[shelfTab]}</p>`);
+  $('lib').querySelectorAll('[data-kind]').forEach(b=>b.onclick=()=>{libKind=b.dataset.kind;store.set('libKind',libKind);drawLib()});
   $('lib').querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{shelfTab=b.dataset.s;drawLib()});
   $('lib').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>detail({...room.titles[b.dataset.k],k:b.dataset.k},true));
   if($('pick'))$('pick').onclick=()=>{const k=list[Math.floor(Math.random()*list.length)];detail({...room.titles[k],k},true,true)};
