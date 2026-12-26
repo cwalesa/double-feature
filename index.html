@@ -263,8 +263,7 @@ let fq=[],since=0,recs=[];
 let F=Object.assign({type:'both',g:[],era:0,sort:'pop',en:false,main:true},store.get('filters',{}));
 const names=()=>({a:room.names?.a||cfg?.n?.[0]||'You',b:room.names?.b||cfg?.n?.[1]||'Them'});
 const vote=(w,k)=>room.votes?.[w]?.[k];
-const today=()=>{const d=new Date(Date.now()-5*36e5);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
-const shelf=k=>{const s=room.shelf?.[k]||'';return s.startsWith('tonight|')?(s.slice(8)===today()?'tonight':'later'):s||'later'};
+const shelf=k=>{const v=room.shelf?.[k];return v==='watched'||v==='gone'?v:'later'};
 const matches=()=>Object.keys(room.votes?.a||{}).filter(k=>vote('a',k)>0&&vote('b',k)>0&&room.titles?.[k]&&shelf(k)!=='gone')
   .sort((x,y)=>Math.max(vote('a',y),vote('b',y))-Math.max(vote('a',x),vote('b',x)));
 
@@ -521,19 +520,19 @@ function undo(){
   deck=[x,...deck.filter(c=>c.k!==x.k)];drawDeck();changed();
 }
 function matchView(x){
-  $('matchIn').innerHTML=`<h2>It's a match</h2><div class="ph">${art(x,342)}</div><p style="font-size:19px"><b>${esc(x.t)}</b><br>You and ${esc(names()[ot])} both want to watch this.</p>
-  <div class="stack"><button class="btn p" data-a="tonight">Watch tonight</button><button class="btn" data-a="later">Save for later</button></div>`;
-  $('matchIn').querySelectorAll('button').forEach(b=>b.onclick=()=>{move(x.k,b.dataset.a);$('match').close()});
+  $('matchIn').innerHTML=`<h2>It's a match</h2><div class="ph">${art(x,342)}</div><p style="font-size:19px"><b>${esc(x.t)}</b><br>You and ${esc(names()[ot])} both want to watch this. It's in your library.</p>
+  <div class="stack"><button class="btn p" data-a="s">Keep swiping</button><button class="btn" data-a="l">See your library</button></div>`;
+  $('matchIn').querySelectorAll('button').forEach(b=>b.onclick=()=>{$('match').close();setTab(b.dataset.a)});
   $('match').showModal();
 }
-function move(k,to){save({['shelf/'+k]:to==='later'?null:to==='tonight'?'tonight|'+today():to});changed()}
+function move(k,to){save({['shelf/'+k]:to==='later'?null:to});changed()}
 
 /* ---------- library ---------- */
 function drawLib(){
-  const all=matches(),by={tonight:[],later:[],watched:[]};all.forEach(k=>by[shelf(k)]?.push(k));
-  if(!shelfTab)shelfTab=by.tonight.length?'tonight':'later';
-  const L={tonight:'Tonight',later:'Later',watched:'Watched'},list=by[shelfTab];
-  const why={tonight:'Nothing picked for tonight. Open something in Later and choose Watch tonight.',later:`No matches waiting. When you and ${esc(names()[ot])} both swipe right, it shows up here.`,watched:'Mark something as watched and it moves here.'};
+  const all=matches(),by={later:[],watched:[]};all.forEach(k=>by[shelf(k)]?.push(k));
+  if(!shelfTab)shelfTab='later';
+  const L={later:'To watch',watched:'Watched'},list=by[shelfTab];
+  const why={later:`Nothing here yet. When you and ${esc(names()[ot])} both swipe right, it shows up here.`,watched:'Mark something as watched and it moves here.'};
   $('lib').innerHTML=`<div class="seg">${Object.keys(L).map(s=>`<button data-s="${s}" aria-pressed="${s===shelfTab}">${L[s]}${by[s].length?' '+by[s].length:''}</button>`).join('')}</div>`
    +(shelfTab!=='watched'&&list.length>1?'<button class="btn w" id="pick" style="margin-top:12px">Pick one for us</button>':'')
    +(list.length?`<div class="grid">${list.map(k=>{const x={...room.titles[k],k};return`<button class="tile" data-k="${esc(k)}"><span class="ph">${art(x,342)}</span><b>${esc(x.t)}</b><small>${esc([x.y||'',kind(x)].filter(Boolean).join(' · '))}</small></button>`}).join('')}</div>`:`<p class="none">${why[shelfTab]}</p>`);
@@ -555,11 +554,11 @@ function sheet(title,html){
 }
 for(const d of['sheet','match'])$(d).addEventListener('click',e=>{if(e.target===$(d))$(d).close()});
 async function detail(x,lib,picked){
-  const st=lib?shelf(x.k):'',opts=lib?[['tonight','Watch tonight'],['watched','We watched it'],['later','Save for later'],['gone','Remove from library']].filter(([s])=>s!==st):[];
-  const g=sheet(picked?'Tonight, watch this':'Details',`<div class="dt"><div class="ph">${art(x,342)}</div><div><h2>${esc(x.t)}</h2><p class="meta">${esc(line(x))}</p><p>${esc(gens(x))}</p><p id="dRun" class="note"></p></div></div>
+  const st=lib?shelf(x.k):'',opts=lib?[['watched','We watched it'],['later','Move back to To watch'],['gone','Remove from library']].filter(([s])=>s!==st):[];
+  const g=sheet(picked?'Watch this one':'Details',`<div class="dt"><div class="ph">${art(x,342)}</div><div><h2>${esc(x.t)}</h2><p class="meta">${esc(line(x))}</p><p>${esc(gens(x))}</p><p id="dRun" class="note"></p></div></div>
   <p style="margin-top:14px">${esc(x.o||'No description available.')}</p><div id="dMore">${demo?'':'<p class="note" style="margin-top:14px">Looking up where to watch…</p>'}</div>
   <div class="stack" style="margin-top:18px">${demo?'':`<button class="btn" id="dSeed">${room.seeds?.[x.k]?'Stop showing more like this':'More like this'}</button>`}${opts.map(([s,l],i)=>`<button class="btn ${i?'':'p'}" data-m="${s}">${l}</button>`).join('')}</div>`);
-  $('sheetIn').querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const to=b.dataset.m;move(x.k,to);$('sheet').close();if(to==='tonight'){shelfTab='tonight';drawLib()}toast(to==='gone'?'Removed from your library':to==='watched'?'Moved to Watched':to==='tonight'?'Set for tonight':'Saved for later')});
+  $('sheetIn').querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const to=b.dataset.m;move(x.k,to);$('sheet').close();toast(to==='gone'?'Removed from your library':to==='watched'?'Moved to Watched':'Moved back to To watch')});
   if(demo)return;
   $('dSeed').onclick=()=>{const on=!!room.seeds?.[x.k];save({['seeds/'+x.k]:on?null:x.t.slice(0,80)});loadRecs();$('sheet').close();toast(on?'Taken off your list':'Mixing in more like '+x.t)};
   try{
