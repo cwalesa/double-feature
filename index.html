@@ -56,7 +56,7 @@ nav button[aria-selected=true]{color:var(--pop)}
 .info{position:absolute;inset:auto 0 0;padding:90px 20px 20px;background:linear-gradient(#1a020700,#1a0207d9 45%,#1a0207f5);pointer-events:none}
 .info h2{font-size:28px;line-height:1.1;font-weight:800;text-wrap:balance}
 .meta{font-weight:600;margin-top:6px}
-.info .ov{margin-top:6px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:15px}
+.info .ov{margin-top:6px;display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden;font-size:15px}
 .stamp{position:absolute;top:28px;padding:4px 16px;border:4px solid;border-radius:10px;font:400 32px/1.2 var(--logo);opacity:0;background:#1a0207a6;pointer-events:none}
 .stamp.y{left:22px;color:var(--pop);transform:rotate(-12deg)}
 .stamp.n{right:22px;color:#fff;transform:rotate(12deg)}
@@ -134,7 +134,8 @@ pre{white-space:pre-wrap;background:var(--deep);border-radius:12px;padding:12px 
 
 #toast{position:fixed;left:50%;top:calc(64px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--ink);color:#33060f;font-weight:600;padding:12px 18px;border-radius:12px;max-width:min(90vw,460px);width:max-content;z-index:9;text-align:left}
 #off{background:var(--ink);color:#33060f;font-size:14px;font-weight:600;text-align:center;padding:6px 14px}
-@media(max-height:620px){.info .ov{-webkit-line-clamp:2}.acts{padding:6px 12px 2px}}
+@media(max-height:700px){.info .ov{-webkit-line-clamp:4}}
+@media(max-height:620px){.info .ov{-webkit-line-clamp:3}.acts{padding:6px 12px 2px}}
 @media(prefers-reduced-motion:reduce){*,::before{animation:none!important;transition-duration:.01ms!important}}
 </style>
 </head>
@@ -284,7 +285,7 @@ async function tmdb(path,q={},key=cfg.k){
     return r.json();
   }
 }
-const norm=(x,m)=>({k:m+x.id,m,t:(m==='m'?x.title:x.name)||'Untitled',y:+String((m==='m'?x.release_date:x.first_air_date)||'').slice(0,4)||0,g:(x.genre_ids||[]).join('|'),o:(x.overview||'').slice(0,420),v:x.vote_count>9?Math.round(x.vote_average*10)/10:0,p:/^\/[\w.-]+$/.test(x.poster_path||'')?x.poster_path:''});
+const norm=(x,m)=>({k:m+x.id,m,t:(m==='m'?x.title:x.name)||'Untitled',y:+String((m==='m'?x.release_date:x.first_air_date)||'').slice(0,4)||0,g:(x.genre_ids||[]).join('|'),o:(x.overview||'').slice(0,1200),v:x.vote_count>9?Math.round(x.vote_average*10)/10:0,p:/^\/[\w.-]+$/.test(x.poster_path||'')?x.poster_path:''});
 const gset=m=>F.g.map(i=>GENRES[i][m==='m'?1:2]).filter(Boolean).join('|');
 function fits(x){
   if(F.type==='m'&&x.m!=='m'||F.type==='t'&&x.m!=='t')return false;
@@ -421,7 +422,7 @@ const line=x=>[x.y||'',kind(x),x.v?x.v.toFixed(1)+' out of 10':''].filter(Boolea
 const gens=x=>[...new Set(String(x.g||'').split('|').map(g=>GN[g]).filter(Boolean))].slice(0,3).join(', ');
 function cardEl(x,under){
   const d=document.createElement('div');d.className='card'+(under?' under':'');d.dataset.k=x.k;
-  d.innerHTML=art(x,500)+`<div class="info"><h2>${esc(x.t)}</h2><p class="meta">${esc(line(x))}</p><p class="meta" style="font-weight:400;margin-top:0">${esc(gens(x))}</p><p class="ov">${esc(x.o)}</p></div><span class="stamp y">Watch</span><span class="stamp n">Pass</span>`;
+  d.innerHTML=art(x,500)+`<div class="info"><h2>${esc(x.t)}</h2><p class="meta">${esc(line(x))}</p><p class="meta" style="font-weight:400;margin-top:0">${esc(gens(x))}</p><p class="ov">${esc(x.o||'No description available.')}</p></div><span class="stamp y">Watch</span><span class="stamp n">Pass</span>`;
   if(!under){d.tabIndex=0;d.setAttribute('role','button');d.setAttribute('aria-label',x.t+', '+line(x)+'. Open details');drag(d,x)}
   return d;
 }
