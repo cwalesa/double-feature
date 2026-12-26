@@ -69,6 +69,8 @@ nav button[aria-selected=true]{color:var(--pop)}
 .acts .yes i{background:var(--pop);color:var(--popink)}
 .acts .big svg{width:30px;height:30px;stroke-width:3}
 .acts button:disabled{opacity:.4}
+#undo:not(:disabled) i{color:var(--pop);box-shadow:0 0 0 2px var(--pop)}
+.why{display:inline-block;background:var(--pop);color:var(--popink);font-size:13px;font-weight:800;border-radius:8px;padding:2px 9px;margin-bottom:8px}
 .acts button:active i{transform:scale(.93)}
 
 /* library */
@@ -109,7 +111,7 @@ input::placeholder{color:#c48f8f}
 .err{background:#fff;color:#8c0f1f;font-weight:600;border-radius:12px;padding:12px 14px;margin:0 0 12px}
 .row{display:flex;gap:12px;align-items:center;padding:9px 0;border-top:1px solid #6d2434}
 .row .ph{width:52px;flex:none;border-radius:6px}.row .ph .plain{font-size:9px;padding:3px}
-.row div{flex:1}.row .btn{min-height:44px;padding:6px 14px}
+.open{flex:1;display:flex;gap:12px;align-items:center;text-align:left;padding:0}.row .btn{min-height:44px;padding:6px 14px}
 .dt{display:flex;gap:16px;margin-top:4px}.dt .ph{width:122px;flex:none;align-self:flex-start}
 .dt h2{font-size:24px;font-weight:800;line-height:1.12}
 
@@ -194,7 +196,7 @@ pre{white-space:pre-wrap;background:var(--deep);border-radius:12px;padding:12px 
   <main id="swipe">
     <div id="deck"></div>
     <div class="acts">
-      <button id="undo"><i><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></i>Undo</button>
+      <button id="undo"><i><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></i>Go back</button>
       <button id="no" class="big"><i><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></i>Pass</button>
       <button id="yes" class="big yes"><i><svg viewBox="0 0 24 24"><path d="M12 20S3.500 14.800 3.500 8.900A4.600 4.600 0 0 1 12 6.400a4.600 4.600 0 0 1 8.500 2.500C20.500 14.800 12 20 12 20z"/></svg></i>Watch</button>
       <button id="seen"><i><svg viewBox="0 0 24 24"><path d="M2 12s3.600-6.500 10-6.500S22 12 22 12s-3.600 6.500-10 6.500S2 12 2 12z"/><circle cx="12" cy="12" r="2.800"/></svg></i>Seen it</button>
@@ -257,7 +259,8 @@ const SAMPLE=[
 
 /* ---------- state ---------- */
 let cfg=null,me='a',ot='b',demo=false,room={},pend={},deck=[],hist=[],gen=0,loading=false,loadErr='',pages={},turn=0,tab='s',shelfTab='',es=null,ready=false,ack=null,flushing=false;
-let F=Object.assign({type:'both',g:[],era:0,sort:'pop',en:false},store.get('filters',{}));
+let fq=[],since=0,recs=[];
+let F=Object.assign({type:'both',g:[],era:0,sort:'pop',en:false,main:true},store.get('filters',{}));
 const names=()=>({a:room.names?.a||cfg?.n?.[0]||'You',b:room.names?.b||cfg?.n?.[1]||'Them'});
 const vote=(w,k)=>room.votes?.[w]?.[k];
 const today=()=>{const d=new Date(Date.now()-5*36e5);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -285,48 +288,60 @@ async function tmdb(path,q={},key=cfg.k){
     return r.json();
   }
 }
-const norm=(x,m)=>({k:m+x.id,m,t:(m==='m'?x.title:x.name)||'Untitled',y:+String((m==='m'?x.release_date:x.first_air_date)||'').slice(0,4)||0,g:(x.genre_ids||[]).join('|'),o:(x.overview||'').slice(0,1200),v:x.vote_count>9?Math.round(x.vote_average*10)/10:0,p:/^\/[\w.-]+$/.test(x.poster_path||'')?x.poster_path:''});
+const norm=(x,m)=>({k:m+x.id,m,t:(m==='m'?x.title:x.name)||'Untitled',y:+String((m==='m'?x.release_date:x.first_air_date)||'').slice(0,4)||0,g:(x.genre_ids||[]).join('|'),o:(x.overview||'').slice(0,1200),v:x.vote_count>9?Math.round(x.vote_average*10)/10:0,p:/^\/[\w.-]+$/.test(x.poster_path||'')?x.poster_path:'',l:/^[a-z]{2}$/.test(x.original_language||'')?x.original_language:'en',n:+x.vote_count||0,d:(m==='m'?x.release_date:x.first_air_date)||''});
 const gset=m=>F.g.map(i=>GENRES[i][m==='m'?1:2]).filter(Boolean).join('|');
 function fits(x){
   if(F.type==='m'&&x.m!=='m'||F.type==='t'&&x.m!=='t')return false;
   if(F.g.length){const s=gset(x.m).split('|');if(!String(x.g).split('|').some(g=>s.includes(g)))return false}
   const e=ERAS[F.era];return !e[1]||x.y>=e[1]&&x.y<=e[2];
 }
-const sig=m=>[m,gset(m),F.era,F.sort,F.en,room.svc||''].join('~');
+const sig=m=>[m,gset(m),F.era,F.sort,F.en,F.main,room.svc||''].join('~');
+// Well known = plenty of people have rated it, or it is new and already drawing a crowd.
+function known(x){
+  if(!F.main)return true;
+  if(x.m==='t'&&x.l==='ja'&&String(x.g).split('|').includes('16')&&!F.g.some(i=>GENRES[i][0]==='Animation'))return false;
+  if(x.n>=(x.m==='t'?200:x.y<1980?400:1000))return true;
+  return x.n>=(x.m==='t'?30:100)&&Date.now()-Date.parse(x.d)<180*864e5;
+}
 function discover(m,page){
   const mv=m==='m',d=mv?'primary_release_date':'first_air_date',e=ERAS[F.era],now=new Date().toISOString().slice(0,10);
   const end=e[1]&&e[2]+'-12-31'<now?e[2]+'-12-31':now;
   return tmdb('/discover/'+(mv?'movie':'tv'),{page,language:'en-US',include_adult:'false',watch_region:'US',
-    sort_by:F.sort==='pop'?'popularity.desc':F.sort==='top'?'vote_average.desc':d+'.desc','vote_count.gte':F.sort==='top'?400:30,
-    [d+'.gte']:e[1]?e[1]+'-01-01':'',[d+'.lte']:end,with_genres:gset(m),without_genres:mv?'':'10763,10767',
+    sort_by:F.sort==='pop'?'popularity.desc':F.sort==='top'?'vote_average.desc':d+'.desc','vote_count.gte':F.sort==='top'?400:F.main?(mv?100:30):30,
+    [d+'.gte']:e[1]?e[1]+'-01-01':'',[d+'.lte']:end,with_genres:gset(m),without_genres:mv?'':F.main?'10763,10767,10766':'10763,10767',
     with_original_language:F.en?'en':'',with_watch_providers:room.svc||'',with_watch_monetization_types:room.svc?'flatrate|free|ads':''});
 }
 function resetDeck(){
-  gen++;deck=[];hist=[];pages={};loading=false;loadErr='';
+  gen++;deck=[];fq=[];since=0;recs=[];pages={};loading=false;loadErr='';
   const cur=store.get('cur',{});
   for(const m of ['m','t']){
     if(F.type!=='both'&&F.type!==m||F.g.length&&!gset(m))continue;
     pages[m]={next:Math.max(1,(cur[sig(m)]||1)-1),first:(cur[sig(m)]||1)>2,done:false};
   }
-  drawDeck();more();
+  drawDeck();more().then(loadRecs);
 }
 async function more(){
   if(loading||demo&&deck.length)return;
   const my=gen;loading=true;loadErr='';
   try{
     if(demo){deck=SAMPLE.filter(x=>vote(me,x.k)===undefined&&fits(x));for(const p of Object.values(pages))p.done=true}
-    else for(let r=0;r<15&&deck.length<12;r++){
+    else for(let r=0;(r<20||!deck.length)&&r<80&&deck.length<12;r++){
       const live=Object.entries(pages).filter(([,p])=>!p.done);if(!live.length)break;
       const got=await Promise.all(live.map(async([m,p])=>{
         const n=p.first?1:p.next,j=await discover(m,n);
         return{m,p,n,list:(j.results||[]).map(x=>({...norm(x,m),pg:n})),last:Math.min(500,j.total_pages||0)}}));
       if(my!==gen)return;
       for(const x of got){if(x.p.first)x.p.first=false;else{x.p.next++;if(x.n>=x.last)x.p.done=true}}
-      const have=new Set(deck.map(x=>x.k));
-      for(let i=0;i<20;i++)for(const x of got){const c=x.list[i];if(c&&!have.has(c.k)&&vote(me,c.k)===undefined){have.add(c.k);deck.push(c)}}
+      const have=new Set([...deck,...fq].map(x=>x.k));
+      for(let i=0;i<20;i++)for(const x of got){const c=x.list[i];if(!c||have.has(c.k)||vote(me,c.k)!==undefined||room.seeds?.[c.k]||!known(c))continue;
+        have.add(c.k);
+        if(F.main&&c.l!=='en')fq.push(c);else{deck.push(c);since++}
+        if(since>=5&&fq.length){since=0;deck.push(fq.shift())}}
       drawDeck();
     }
-    if(my===gen&&deck.length<3)mixIn(9);
+    if(my!==gen)return;
+    if(!demo&&(deck.length<4||Object.values(pages).every(p=>p.done)))deck.push(...fq.splice(0,12).filter(c=>vote(me,c.k)===undefined));
+    if(deck.length<3)mixIn(9);
   }catch(e){if(my===gen)loadErr=e.status===401?'The movie database turned down the API key.':'Could not load titles. Check your connection.'}
   finally{if(my===gen){loading=false;drawDeck()}}
 }
@@ -335,6 +350,27 @@ function mixIn(n=1){
   const have=new Set(deck.slice(0,5).map(x=>x.k));
   const c=Object.keys(room.votes?.[ot]||{}).filter(k=>vote(ot,k)>0&&vote(me,k)===undefined&&!have.has(k)&&room.titles?.[k]).map(k=>({...room.titles[k],k})).filter(fits);
   while(n--&&c.length){const x=c.splice(Math.floor(Math.random()*c.length),1)[0];deck=deck.filter(d=>d.k!==x.k);deck.splice(Math.min(2,deck.length),0,x)}
+}
+
+// Titles TMDB recommends alongside the ones you two picked in "More like these".
+async function loadRecs(){
+  const my=gen,seeds=Object.entries(room.seeds||{}).filter(([k])=>/^[mt]\d+$/.test(k)).slice(0,8);if(demo||!seeds.length){recs=[];return}
+  const lists=await Promise.all(seeds.map(async([k,t])=>{try{
+    const p=await Promise.all([1,2].map(page=>tmdb(`/${k[0]==='m'?'movie':'tv'}/${k.slice(1)}/recommendations`,{page,language:'en-US'})));
+    return p.flatMap(j=>j.results||[]).map(x=>({...norm(x,k[0]),why:String(t)}))}catch{return[]}}));
+  if(my!==gen)return;
+  const seen=new Set(),out=[];
+  for(let i=0;i<40;i++)for(const l of lists){const c=l[i];if(c&&!seen.has(c.k)&&vote(me,c.k)===undefined&&!room.seeds?.[c.k]&&c.n>=20&&fits(c)&&(!F.en||c.l==='en')){seen.add(c.k);out.push(c)}}
+  if(room.svc){
+    const want=new Set(room.svc.split('|')),ok=await Promise.all(out.map(async c=>{try{const w=(await tmdb(`/${c.m==='m'?'movie':'tv'}/${c.k.slice(1)}/watch/providers`)).results?.US||{};return[...(w.flatrate||[]),...(w.free||[]),...(w.ads||[])].some(p=>want.has(String(p.provider_id)))}catch{return false}}));
+    if(my!==gen)return;recs=out.filter((c,i)=>ok[i]);
+  }else recs=out;
+  addRec(2);addRec(5);drawDeck();if(ready)changed();
+}
+function addRec(at){
+  const near=new Set(deck.slice(0,at).map(x=>x.k));let c;
+  while((c=recs.shift())&&(near.has(c.k)||vote(me,c.k)!==undefined));
+  if(!c)return;deck=deck.filter(d=>d.k!==c.k);deck.splice(Math.min(at,deck.length),0,c);
 }
 
 /* ---------- shared storage (Firebase Realtime Database over plain web requests) ---------- */
@@ -366,11 +402,11 @@ function listen(){
   es?.close();const s=es=new EventSource(base());
   const on=patch=>e=>{
     let d;try{d=JSON.parse(e.data)}catch{return}if(!d)return;
-    const svc=room.svc;
+    const svc=room.svc,sd=JSON.stringify(room.seeds||{});
     if(patch)for(const[k,v]of Object.entries(d.data||{}))setAt(d.path+'/'+k,v);else setAt(d.path,d.data);
     for(const[k,v]of Object.entries(pend))setAt(k,v);
     if(!Object.keys(pend).length)offline('');
-    if(!ready){ready=true;store.set('room',room);begin()}else{if((svc||'')!==(room.svc||''))resetDeck();changed()}
+    if(!ready){ready=true;store.set('room',room);begin()}else{if((svc||'')!==(room.svc||''))resetDeck();else if(sd!==JSON.stringify(room.seeds||{}))loadRecs();changed()}
   };
   s.addEventListener('put',on(false));s.addEventListener('patch',on(true));
   s.addEventListener('cancel',()=>offline('Shared storage is refusing this link. Check the Firebase rules.'));
@@ -385,21 +421,22 @@ addEventListener('online',()=>{if(cfg&&!demo){listen();flush()}});
 /* ---------- start ---------- */
 function begin(){
   const s=store.get('ack',null);ack=new Set(s||matches());if(!s)store.set('ack',[...ack]);
+  hist=store.get('hist',[]).filter(x=>vote(me,x.k)!==undefined);
   resetDeck();changed();
   if(!store.get('hello',0)&&!demo){store.set('hello',1);hello()}
 }
 function open(c){
-  if(store.get('cfg',null)?.r!==c.r||store.get('cfg',null)?.w!==c.w)for(const k of['ack','pend','room','cur','hello'])store.del(k);
+  if(store.get('cfg',null)?.r!==c.r||store.get('cfg',null)?.w!==c.w)for(const k of['ack','pend','room','cur','hello','hist'])store.del(k);
   cfg=c;me=c.w;ot=me==='a'?'b':'a';demo=false;ready=false;room={};pend=store.get('pend',{});
   store.set('cfg',c);history.replaceState(null,'','#s='+enc(c));
   $('setup').hidden=true;$('app').hidden=false;setTab('s');
   if(Object.keys(pend).length)flush();listen();drawDeck();
 }
 function startDemo(){
-  demo=true;cfg={n:['You','Sam']};me='a';ot='b';F={type:'both',g:[],era:0,sort:'pop',en:false};
+  demo=true;cfg={n:['You','Sam']};me='a';ot='b';F={type:'both',g:[],era:0,sort:'pop',en:false,main:true};
   room={votes:{a:{},b:{}},titles:{}};
   SAMPLE.forEach((x,i)=>{room.votes.b[x.k]=[0,2,3,5,7,8,10,13,14].includes(i)?Date.now()-1e6:0;room.titles[x.k]=x});
-  ack=new Set();$('setup').hidden=true;$('app').hidden=false;setTab('s');resetDeck();changed();
+  ack=new Set();hist=[];$('setup').hidden=true;$('app').hidden=false;setTab('s');resetDeck();changed();
   toast('Demo: Sam has already swiped on these 18. Swipe right to find your matches.');
 }
 function changed(){
@@ -418,11 +455,12 @@ const HUES=['#c2371f','#1f5c57','#d98a14','#7a2a5e','#2a4a80','#8f5a2b'];
 const hue=k=>HUES[[...k].reduce((a,c)=>a*31+c.charCodeAt(0)>>>0,7)%HUES.length];
 const art=(x,w)=>x.p?`<img class="art" src="https://image.tmdb.org/t/p/w${w}${esc(x.p)}" alt="" draggable="false">`:`<span class="plain" style="background:${hue(x.k)}">${esc(x.t)}</span>`;
 const kind=x=>x.m==='m'?'Movie':'Show';
-const line=x=>[x.y||'',kind(x),x.v?x.v.toFixed(1)+' out of 10':''].filter(Boolean).join(' · ');
+const lang=x=>{if(!x.l||x.l==='en')return'';try{return new Intl.DisplayNames(['en'],{type:'language'}).of(x.l)}catch{return''}};
+const line=x=>[x.y||'',kind(x),lang(x),x.v?x.v.toFixed(1)+' out of 10':''].filter(Boolean).join(' · ');
 const gens=x=>[...new Set(String(x.g||'').split('|').map(g=>GN[g]).filter(Boolean))].slice(0,3).join(', ');
 function cardEl(x,under){
   const d=document.createElement('div');d.className='card'+(under?' under':'');d.dataset.k=x.k;
-  d.innerHTML=art(x,500)+`<div class="info"><h2>${esc(x.t)}</h2><p class="meta">${esc(line(x))}</p><p class="meta" style="font-weight:400;margin-top:0">${esc(gens(x))}</p><p class="ov">${esc(x.o||'No description available.')}</p></div><span class="stamp y">Watch</span><span class="stamp n">Pass</span>`;
+  d.innerHTML=art(x,500)+`<div class="info">${x.why?`<span class="why">Because you like ${esc(x.why)}</span>`:''}<h2>${esc(x.t)}</h2><p class="meta">${esc(line(x))}</p><p class="meta" style="font-weight:400;margin-top:0">${esc(gens(x))}</p><p class="ov">${esc(x.o||'No description available.')}</p></div><span class="stamp y">Watch</span><span class="stamp n">Pass</span>`;
   if(!under){d.tabIndex=0;d.setAttribute('role','button');d.setAttribute('aria-label',x.t+', '+line(x)+'. Open details');drag(d,x)}
   return d;
 }
@@ -461,23 +499,24 @@ function cast(v){
   const el=$('deck').querySelector('.card:not(.under):not(.fly)');
   if(el){el.classList.remove('back');el.classList.add('fly');el.querySelector(v>0?'.y':'.n').style.opacity=v<0?0:1;
     requestAnimationFrame(()=>{el.style.transform=v<0?'translateY(-120%)':`translate(${v>0?130:-130}%,40px) rotate(${v>0?22:-22}deg)`;el.style.opacity=v<0?0:1});setTimeout(()=>el.remove(),330)}
-  deck.shift();hist.push(x);if(hist.length>40)hist.shift();
+  deck.shift();hist.push(x);if(hist.length>40)hist.shift();keepHist();
   if(x.pg&&!demo){const c=store.get('cur',{});c[sig(x.m)]=Math.max(x.pg,c[sig(x.m)]||1);store.set('cur',c)}
   record(x,v);
   deck=deck.filter((c,i)=>i<1||vote(me,c.k)===undefined);
-  if(++turn%3===0)mixIn();
+  turn++;if(turn%3===0)mixIn();if(turn%4===2)addRec(3);
   drawDeck();if(deck.length<8)more();
 }
 function record(x,v){
   const ch={['votes/'+me+'/'+x.k]:v};
-  if(v>0){const{k,pg,...t}=x;ch['titles/'+x.k]=t}
+  if(v>0){const{k,pg,why,n,d,...t}=x;ch['titles/'+x.k]=t}
   const both=v>0&&vote(ot,x.k)>0;if(both){told.add(x.k);if(room.shelf?.[x.k])ch['shelf/'+x.k]=null}
   save(ch);
   if(both){ack.add(x.k);store.set('ack',[...ack]);matchView(x)}
   changed();return both;
 }
+const keepHist=()=>{if(!demo)store.set('hist',hist)};
 function undo(){
-  const x=hist.pop();if(!x)return;
+  const x=hist.pop();if(!x)return;keepHist();
   save({['votes/'+me+'/'+x.k]:null,['shelf/'+x.k]:null});ack.delete(x.k);told.delete(x.k);store.set('ack',[...ack]);
   deck=[x,...deck.filter(c=>c.k!==x.k)];drawDeck();changed();
 }
@@ -519,9 +558,10 @@ async function detail(x,lib,picked){
   const st=lib?shelf(x.k):'',opts=lib?[['tonight','Watch tonight'],['watched','We watched it'],['later','Save for later'],['gone','Remove from library']].filter(([s])=>s!==st):[];
   const g=sheet(picked?'Tonight, watch this':'Details',`<div class="dt"><div class="ph">${art(x,342)}</div><div><h2>${esc(x.t)}</h2><p class="meta">${esc(line(x))}</p><p>${esc(gens(x))}</p><p id="dRun" class="note"></p></div></div>
   <p style="margin-top:14px">${esc(x.o||'No description available.')}</p><div id="dMore">${demo?'':'<p class="note" style="margin-top:14px">Looking up where to watch…</p>'}</div>
-  <div class="stack" style="margin-top:18px">${opts.map(([s,l],i)=>`<button class="btn ${i?'':'p'}" data-m="${s}">${l}</button>`).join('')}</div>`);
+  <div class="stack" style="margin-top:18px">${demo?'':`<button class="btn" id="dSeed">${room.seeds?.[x.k]?'Stop showing more like this':'More like this'}</button>`}${opts.map(([s,l],i)=>`<button class="btn ${i?'':'p'}" data-m="${s}">${l}</button>`).join('')}</div>`);
   $('sheetIn').querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const to=b.dataset.m;move(x.k,to);$('sheet').close();if(to==='tonight'){shelfTab='tonight';drawLib()}toast(to==='gone'?'Removed from your library':to==='watched'?'Moved to Watched':to==='tonight'?'Set for tonight':'Saved for later')});
   if(demo)return;
+  $('dSeed').onclick=()=>{const on=!!room.seeds?.[x.k];save({['seeds/'+x.k]:on?null:x.t.slice(0,80)});loadRecs();$('sheet').close();toast(on?'Taken off your list':'Mixing in more like '+x.t)};
   try{
     const mv=x.m==='m',d=await tmdb(`/${mv?'movie':'tv'}/${x.k.slice(1)}`,{append_to_response:'watch/providers,videos,credits',language:'en-US'});
     if(g!==sheetGen)return;
@@ -534,20 +574,22 @@ async function detail(x,lib,picked){
 }
 const chip=(on,a,l,img='')=>`<button type="button" aria-pressed="${!!on}" data-${a}>${img}${esc(l)}</button>`;
 async function filterSheet(){
-  let f=JSON.parse(JSON.stringify(F)),svc=new Set((room.svc||'').split('|').filter(Boolean)),prov=store.get('prov',null);
+  let f=JSON.parse(JSON.stringify(F)),svc=new Set((room.svc||'').split('|').filter(Boolean)),drop=new Set(),prov=store.get('prov',null);
   const g=sheet('Filters','<div id="fBody"></div>');
   const draw=()=>{if(g!==sheetGen)return;
     $('fBody').innerHTML=`<h3>Show me</h3><div class="chips">${[['both','Movies and shows'],['m','Movies'],['t','Shows']].map(([v,l])=>chip(f.type===v,`t="${v}"`,l)).join('')}</div>
     <h3>Kind</h3><div class="chips">${GENRES.map((x,i)=>chip(f.g.includes(i),`g="${i}"`,x[0])).join('')}</div>
     <h3>Released</h3><div class="chips">${ERAS.map((x,i)=>chip(f.era===i,`e="${i}"`,x[0])).join('')}</div>
     ${demo?'':`<h3>Order</h3><div class="chips">${SORTS.map(([v,l])=>chip(f.sort===v,`o="${v}"`,l)).join('')}</div>
+    <h3>How well known</h3><div class="chips">${chip(f.main,'w="1"','Mainstream')}${chip(!f.main,'w="0"','Everything')}</div>
+    <h3>More like these</h3><p class="note" style="margin-bottom:8px">${Object.keys(room.seeds||{}).length?'Shared by both of you. Tap one to turn it off.':'Search for something you love, open it and tap More like this.'}</p><div class="chips">${Object.entries(room.seeds||{}).map(([k,t])=>chip(!drop.has(k),`k="${esc(k)}"`,t)).join('')}</div>
     <h3>Language</h3><div class="chips">${chip(!f.en,'l="0"','Any language')}${chip(f.en,'l="1"','English only')}</div>
     <h3>Your streaming services</h3><p class="note" style="margin-bottom:8px">Shared by both of you. Pick none to see everything.</p><div class="chips">${prov?prov.map(p=>chip(svc.has(String(p.i)),`p="${+p.i}"`,p.n,p.l?`<img src="https://image.tmdb.org/t/p/w92${esc(p.l)}" alt="">`:'')).join(''):'<p class="note">Loading services…</p>'}</div>`}
     <div style="position:sticky;bottom:0;padding:16px 0 4px;background:linear-gradient(#4b0c1b00,#4b0c1b 14px)"><button class="btn p w" id="fGo">Show titles</button></div>`;
     $('fBody').querySelectorAll('.chips button').forEach(b=>b.onclick=()=>{const d=b.dataset;
-      if(d.t)f.type=d.t;if(d.g){const i=+d.g;f.g=f.g.includes(i)?f.g.filter(z=>z!==i):[...f.g,i]}if(d.e)f.era=+d.e;if(d.o)f.sort=d.o;if(d.l)f.en=d.l==='1';if(d.p)svc.has(d.p)?svc.delete(d.p):svc.add(d.p);
+      if(d.t)f.type=d.t;if(d.g){const i=+d.g;f.g=f.g.includes(i)?f.g.filter(z=>z!==i):[...f.g,i]}if(d.e)f.era=+d.e;if(d.o)f.sort=d.o;if(d.l)f.en=d.l==='1';if(d.w)f.main=d.w==='1';if(d.k)drop.has(d.k)?drop.delete(d.k):drop.add(d.k);if(d.p)svc.has(d.p)?svc.delete(d.p):svc.add(d.p);
       const s=$('sheet').scrollTop;draw();$('sheet').scrollTop=s});
-    $('fGo').onclick=()=>{F=f;if(!demo){store.set('filters',F);const s=[...svc].sort((a,b)=>a-b).join('|');if(s!==(room.svc||''))save({svc:s||null})}
+    $('fGo').onclick=()=>{F=f;if(!demo){store.set('filters',F);const s=[...svc].sort((a,b)=>a-b).join('|');if(s!==(room.svc||''))save({svc:s||null});if(drop.size)save(Object.fromEntries([...drop].map(k=>['seeds/'+k,null])))}
       markFilter();$('sheet').close();setTab('s');resetDeck()}};
   draw();
   if(!demo&&!(prov&&Date.now()-store.get('provAt',0)<7*864e5))try{
@@ -557,17 +599,18 @@ async function filterSheet(){
       .map(p=>({i:+p.provider_id,n:p.provider_name,l:/^\/[\w.-]+$/.test(p.logo_path||'')?p.logo_path:''}));
     store.set('prov',prov);store.set('provAt',Date.now());draw()}catch{}
 }
-const markFilter=()=>$('filterBtn').classList.toggle('on',F.type!=='both'||F.g.length>0||F.era>0||F.sort!=='pop'||F.en||!!room.svc);
+const markFilter=()=>$('filterBtn').classList.toggle('on',F.type!=='both'||F.g.length>0||F.era>0||F.sort!=='pop'||F.en||!F.main||!!room.svc);
 function searchSheet(){
-  const g=sheet('Find a title','<label style="margin:0 0 10px"><span class="note">Something specific in mind? Add it and it counts as your yes.</span><input id="q" type="search" enterkeyhint="search" autocomplete="off" placeholder="Movie or show"></label><div id="res"></div>');
+  const g=sheet('Find a title','<label style="margin:0 0 10px"><span class="note">Something specific in mind? Add it and it counts as your yes, or tap it for details.</span><input id="q" type="search" enterkeyhint="search" autocomplete="off" placeholder="Movie or show"></label><div id="res"></div>');
   let t,n=0;$('q').focus();
   $('q').oninput=()=>{clearTimeout(t);t=setTimeout(async()=>{
     const q=$('q')?.value.trim(),my=++n;if(!q){$('res').innerHTML='';return}
     try{
       const list=demo?SAMPLE.filter(x=>x.t.toLowerCase().includes(q.toLowerCase())):((await tmdb('/search/multi',{query:q,include_adult:'false',language:'en-US'})).results||[]).filter(x=>x.media_type==='movie'||x.media_type==='tv').map(x=>norm(x,x.media_type==='movie'?'m':'t')).slice(0,15);
       if(my!==n||g!==sheetGen)return;
-      $('res').innerHTML=list.map((x,i)=>`<div class="row"><span class="ph">${art(x,92)}</span><div><b>${esc(x.t)}</b><br><span class="note">${esc(line(x))}</span></div>${vote(me,x.k)>0?'<span class="note">Added</span>':`<button class="btn" data-i="${i}">Add</button>`}</div>`).join('')||'<p class="none">Nothing found with that name.</p>';
-      $('res').querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const x=list[b.dataset.i];deck=deck.filter(c=>c.k!==x.k);hist=hist.filter(c=>c.k!==x.k);b.outerHTML='<span class="note">Added</span>';
+      $('res').innerHTML=list.map((x,i)=>`<div class="row"><button class="open" data-o="${i}" aria-label="Details for ${esc(x.t)}"><span class="ph">${art(x,92)}</span><span><b>${esc(x.t)}</b><br><span class="note">${esc(line(x))}</span></span></button>${vote(me,x.k)>0?'<span class="note">Added</span>':`<button class="btn" data-i="${i}">Add</button>`}</div>`).join('')||'<p class="none">Nothing found with that name.</p>';
+      $('res').querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>detail(list[b.dataset.o]));
+      $('res').querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const x=list[b.dataset.i];deck=deck.filter(c=>c.k!==x.k);hist=hist.filter(c=>c.k!==x.k);keepHist();b.outerHTML='<span class="note">Added</span>';
         if(record(x,Date.now()))$('sheet').close();drawDeck()});
     }catch{if(my===n&&g===sheetGen)$('res').innerHTML='<p class="none">Search is not working right now. Check your connection.</p>'}},300)};
 }
@@ -587,7 +630,7 @@ function settings(){
 }
 function hello(){
   const N=names();
-  sheet('Hi '+N[me],`<p>Swipe right on anything you would watch and left on anything you would not. When you and ${esc(N[ot])} both swipe right, it goes in your library.</p><p style="margin-top:10px">Tap a card for the trailer, the cast and where it is streaming.</p>
+  sheet('Hi '+N[me],`<p>Swipe right on anything you would watch and left on anything you would not. When you and ${esc(N[ot])} both swipe right, it goes in your library.</p><p style="margin-top:10px">Swiped the wrong way? Tap Go back. Tap a card for the trailer, the cast and where it is streaming.</p>
   <div class="stack" style="margin-top:18px">${me==='a'?`<button class="btn p" id="h1">Send ${esc(N[ot])} the link</button>`:''}<button class="btn ${me==='a'?'':'p'}" id="h2">Start swiping</button></div>`);
   if($('h1'))$('h1').onclick=()=>share(linkFor(ot),'Swipe on movies and shows with me');$('h2').onclick=()=>$('sheet').close();
 }
