@@ -383,7 +383,7 @@ function drawPlus(){
  $('v-book').innerHTML=`<div class="sec"><h2>Flights</h2>${bookbox('flights','the flights')}${bk('flights').done?'':chart('sbnsat')}<p>${esc(P().fnote||'')}</p>${bk('flights').done?`<ul class="cost">${(P().legs||[]).map(x=>`<li><span><b>${esc(x[0])}</b><small>${esc(x[1])}</small></span></li>`).join('')}</ul>`:`<ul class="opts">${fl.map(opt).join('')}</ul>`}</div>
  <div class="sec"><h2>Burford</h2>${bookbox('inn','the Burford room')}<p>${esc(P().inote||'')}</p><ul class="opts">${hot.filter(o=>o.w==='inn').map(opt).join('')}</ul></div>
  <div class="sec"><h2>London hotel</h2>${bookbox('hotel','the London hotel')}<p>${esc(P().hnote||'')}</p><ul class="opts">${hot.filter(o=>o.w!=='inn').map(opt).join('')}</ul></div>
- <p><button id="addp">Add a price we saw</button></p><p class="f">Totals are for two people, tax included. ${esc(P().pnote||'')}</p>
+ <p><button id="addp">Add a price we saw</button></p><p class="f">Totals are for two people. ${esc(P().pnote||'')}</p>
  <div class="sec"><h2>Everything to book and do</h2><ul class="tds">${[...open,...td.filter(t=>t.done)].map(todo).join('')}</ul></div>
  <div class="sec"><h2>Budget</h2><p class="bigp">${usd(tot/2)} each</p><div class="bar"><i style="width:${Math.min(100,tot/P().cap*100)}%"></i></div><p>${usd(tot)} for two. ${tot<=P().cap?`${usd(P().cap-tot)} under`:`<b>${usd(tot-P().cap)} over</b>`} your ${usd(P().cap)} cap.</p><ul class="cost">${(P().costs||[]).map(c=>{const x=cost(c);return`<li><span>${esc(c.t)}<small>${esc(x.s)}</small></span><b>${usd(x.v)}</b></li>`}).join('')}</ul></div>
  <div class="sec"><h2>The plan on paper</h2><ul class="cost">${(P().fixed||[]).map(x=>`<li><span><b>${esc(x[0])}</b><small>${esc(x[1])}</small></span></li>`).join('')}</ul></div>`}
