@@ -127,8 +127,8 @@ const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=
 const DAYS=[{k:'sun',c:'#012169',d:'Sunday',n:'Land, then a car straight to the Cotswolds. A slow first day in Burford.',s:[['sun-a','Afternoon'],['sun-e','Evening']]},
 {k:'mon',c:'#c8102e',d:'Monday',n:'A whole day in the Cotswolds, at walking speed.',s:[['mon-m','Morning'],['mon-a','Lunch and afternoon'],['mon-e','Evening']]},
 {k:'tue',c:'#012169',d:'Tuesday',n:'Burford, the pub, then London by evening.',s:[['tue-m','Morning'],['tue-e','Evening']],fix:'dog'},
-{k:'wed',c:'#c8102e',d:'Wednesday',n:'The big sights around Westminster.',s:[['wed-m','Morning'],['wed-a','Lunch and afternoon'],['wed-e','Evening']]},
-{k:'thu',c:'#012169',d:'Thursday',n:'The Tower, the market and the river.',s:[['thu-m','Morning'],['thu-a','Lunch and afternoon'],['thu-e','Evening']]},
+{k:'wed',c:'#c8102e',d:'Wednesday',n:'A full day in London. Nothing set yet.',s:[['wed-m','Morning'],['wed-a','Lunch and afternoon'],['wed-e','Evening']]},
+{k:'thu',c:'#012169',d:'Thursday',n:'The other full day in London. Nothing set yet.',s:[['thu-m','Morning'],['thu-a','Lunch and afternoon'],['thu-e','Evening']]},
 {k:'fri',c:'#c8102e',d:'Friday',n:'Heading home.',s:[['fri-m','Early morning']]}];
 const SLOT={};DAYS.forEach(d=>d.s.forEach(([k,n])=>SLOT[k]=d.d+' '+n.toLowerCase()));const ALL=Object.keys(SLOT);
 const CAT={star:'Michelin star',food:'Food',pub:'Pubs',war:'History',walk:'Wander',night:'Shows and art',own:'Ours'};
@@ -262,17 +262,19 @@ function listen(){if(!cfg)return;es?.close();const s=es=new EventSource(base()),
 /* after a while in the background the live connection can be dead without saying so, so start a new one */
 let hid=0;document.addEventListener('visibilitychange',()=>{if(document.hidden){hid=Date.now();return}weather();money();if(cfg){if(!es||es.readyState===2||Date.now()-hid>2e4)listen();rn=0;flush();keepLoos()}});addEventListener('online',()=>{rn=0;listen();flush();keepLoos()});addEventListener('offline',()=>{if(cfg)offline('Offline')});
 const put=ch=>{for(const[k,v]of Object.entries(ch)){const val=v===''||v===false||v===undefined?null:v;setAt(k,val);if(cfg&&!GUEST)pend[k]=val}if(GUEST){}else if(cfg){ls.set('pend',pend);ls.set('room',room);flush()}else ls.set('solo',room.plan||{});draw()};
-const save=(id,x)=>{const ch={};for(const[k,v]of Object.entries({...x,at:Date.now()}))ch['plan/'+id+'/'+k]=v;put(ch)};
+const save=(id,x)=>{const ch={};if(stale(plan()[id])&&!('slot'in x))x={...x,slot:''};for(const[k,v]of Object.entries({...x,at:Date.now()}))ch['plan/'+id+'/'+k]=v;put(ch)};
 /* dates, flight times and personal notes live in shared storage, not in this public file */
 const BASE=I.map(i=>({...i})),DBASE=DAYS.map(d=>({...d}));
-function personal(){const p=room.priv||{};I.forEach((i,n)=>Object.assign(i,BASE[n],p.over?.[i.id]||{}));DAYS.forEach((d,n)=>Object.assign(d,DBASE[n],p.days?.[d.k]||{}));$('sub').textContent=p.sub||'Trip planner'}
+function personal(){const p=room.priv||{};I.forEach((i,n)=>Object.assign(i,BASE[n],p.over?.[i.id]||{}));DAYS.forEach((d,n)=>{Object.assign(d,DBASE[n],p.days?.[d.k]||{});if(/^(wed|thu)$/.test(d.k))d.n=DBASE[n].n});$('sub').textContent=p.sub||'Trip planner'}
 const plan=()=>room.plan||{};
 const ideas=()=>[...Object.keys(plan()).filter(k=>plan()[k]?.own&&!plan()[k].gone).sort((a,b)=>a<b?1:-1).map(k=>{const o=plan()[k].own,p=Number(o.p)||0;return{id:k,cat:'own',t:String(o.t||''),a:String(o.a||''),p,pw:p?'about £'+p:'',n:String(o.n||''),fit:ALL}}),...I.filter(i=>i.id!=='westwalk'||picked(i.id))];
 /* the old wartime walk is now part of the Westminster walk; it only still shows if one of you had picked it */
 const picked=id=>{const x=plan()[id];return!!(x&&(x.c||x.s||x.slot))};
-/* already decided: on this day until someone moves it. 'off' means they took it off */
-const SET={keys:'thu-e'};
-const S=id=>{const x=plan()[id]||{};return SET[id]?{...x,slot:x.slot==='off'?'':x.slot||SET[id]}:x},
+/* The London days were cleared at 3:17 p.m. on December 29, 2026 to start over. Anything put there before then no longer counts; hearts and Burford stay. */
+const CLEARED=1798575420000,stale=x=>/^(tue-e$|wed-|thu-|fri-)/.test(x?.slot||'')&&!(x.at>=CLEARED);
+/* the schedule built from their picks goes here, as id:'thu-e'. It holds until someone moves it. 'off' means they took it off */
+const SET={};
+const S=id=>{const x=plan()[id]||{};return{...x,slot:x.slot==='off'||stale(x)?'':x.slot||SET[id]||''}},
 both=i=>S(i.id).c&&S(i.id).s,find=id=>ideas().find(i=>i.id===id),nm=w=>esc(NM()[w==='c'?0:1]);
 const GL={star:'<path d="M24 8l4.900 10.200 11.100 1.500-8.100 7.700 2 11.100L24 33.100l-9.900 5.400 2-11.100L8 19.700l11.100-1.500z" fill="#fff"/>',
 food:'<path d="M13 9v8a4.500 4.500 0 0 0 9 0V9M17.500 9v30M33 39V9c-4.500 2-6.500 8-6.500 15H33"/>',
