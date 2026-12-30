@@ -1135,7 +1135,7 @@ $('guest').hidden=!GUEST;personal();planDay=(todayD()||DAYS[0]).k;pickPin(null);
 {const t=ls.get('tab',''),v=live()&&todayD()?'home':['home','ideas','plan','info'].includes(t)?t:cfg?'home':'ideas';V='';show(v,{back:true});history.replaceState({v},'')}
 if(cfg){listen();flush()}weather();money();setTimeout(keepLoos,1500);setTimeout(checkFiles,300);
 /* keep a copy of the app on this phone, plus photos for anything hearted or planned */
-if('serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(g=>{checkFiles();setTimeout(checkFiles,6000);const keep=()=>{const L=ideas().filter(i=>PH[i.id]&&(i.id==='dog'||S(i.id).c||S(i.id).s||S(i.id).slot)).flatMap(i=>[url(PH[i.id][0],330),url(PH[i.id][0],960)]);g.active?.postMessage({photos:L})};setTimeout(keep,4000);document.addEventListener('visibilitychange',()=>{if(document.hidden)keep()})}).catch(()=>{}));
+if('serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(g=>{checkFiles();setTimeout(checkFiles,6000);const keep=()=>{const L=ideas().filter(i=>PH[i.id]&&(i.id==='dog'||S(i.id).c||S(i.id).s||S(i.id).slot)).flatMap(i=>[url(PH[i.id][0],330),url(PH[i.id][0],960)]);g.active?.postMessage({photos:[...new Set([...L,...Object.keys(PH).filter(k=>k[0]==='$').map(k=>url(PH[k][0],330))])]})};setTimeout(keep,4000);document.addEventListener('visibilitychange',()=>{if(document.hidden)keep()})}).catch(()=>{}));
 
 }</script>
 </body></html>

@@ -9,14 +9,14 @@ const FILES = [PAGE, 'icon.png',
   'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css',
   'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js', FONTS, ...MAP_FILES];
 const FILE_HOSTS = ['cdnjs.cloudflare.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
-const PHOTO_HOST = 'upload.wikimedia.org';
+const PHOTO_HOST = 'upload.wikimedia.org', PLAIN_HOST = 's0.geograph.org.uk'; // the second one only hands out plain copies
 
 const get = u => fetch(u, { mode: 'cors', credentials: 'omit' });
 async function save(name, u) {
   const c = await caches.open(name);
   if (await c.match(u)) return;
-  const r = await get(u);
-  if (r.ok) await c.put(u, r);
+  const plain = new URL(u, location.href).hostname === PLAIN_HOST, r = plain ? await fetch(u, { mode: 'no-cors', credentials: 'omit' }) : await get(u);
+  if (r.ok || (plain && r.type === 'opaque')) await c.put(u, r);
 }
 // the font list names the font files; keep the ones for English
 async function saveFonts() {
@@ -73,5 +73,6 @@ self.addEventListener('fetch', e => {
   else if (u.origin === location.origin && u.pathname.includes('/map/')) e.respondWith(saved(APP, req));
   else if (FILE_HOSTS.includes(u.hostname)) e.respondWith(saved(APP, req));
   else if (u.hostname === PHOTO_HOST) e.respondWith(saved(PHOTOS, req));
+  else if (u.hostname === PLAIN_HOST) e.respondWith(caches.open(PHOTOS).then(c => c.match(req.url)).then(h => h || fetch(req)));
   else if (u.origin === location.origin && u.pathname.endsWith('/icon.png')) e.respondWith(caches.match('icon.png').then(h => h || fetch(req)));
 });
