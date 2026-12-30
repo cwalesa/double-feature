@@ -1,7 +1,7 @@
 // Keeps the London trip app working without a signal.
 // The page: newest version when there's a connection, saved copy when there isn't.
 // Your plan and bookings are not stored here. The page keeps those itself.
-const APP = 'london-app-v1', PHOTOS = 'london-photos-v1', MAPS = 'london-maps-v1', MAX_PHOTOS = 160;
+const APP = 'london-app-v1', PHOTOS = 'london-photos-v1', MAPS = 'london-maps-v1', MAX_PHOTOS = 240;
 const PAGE = './', PASS = 'pass.bin'; // the reservations, locked. The app has to be given the code
 const MAP_FILES = ['map/maplibre-gl.css', 'map/maplibre-gl.js', 'map/leaflet-maplibre-gl.js']; // draws the maps saved on this phone
 const FONTS = 'https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&family=Hammersmith+One&display=swap';
@@ -42,7 +42,7 @@ self.addEventListener('activate', e => {
     .then(() => self.clients.claim()));
 });
 self.addEventListener('message', e => {
-  // sent by the page: photos for anything hearted or planned. Also retries any file that didn't save the first time.
+  // sent by the page: a photo of every place in the app. Also retries any file that didn't save the first time.
   const photos = (e.data && e.data.photos) || [];
   e.waitUntil(Promise.allSettled([...FILES.slice(1).map(u => save(APP, u)), ...photos.map(u => save(PHOTOS, u))]).then(saveFonts).then(trim));
 });
