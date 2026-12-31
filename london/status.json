@@ -1,0 +1,9 @@
+{
+  "checked": null,
+  "booked": {},
+  "due": {
+    "tower": "2027-02-06T15:10Z",
+    "abbey": "2027-02-06T15:20Z"
+  },
+  "plan": {}
+}
